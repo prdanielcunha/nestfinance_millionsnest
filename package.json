@@ -73,7 +73,7 @@
     "test:roadmap-cycle-05": "tsx scripts/test-roadmap-cycle-05-count-to-proposals.ts && tsx scripts/test-contribution-dimensions.ts && tsx scripts/test-count-v2-contract.ts && tsx scripts/test-count-verification-policy.ts && tsx scripts/test-count-v3-persistent-gateway.ts && tsx scripts/test-count-v3-entity-policy.ts && tsx scripts/test-count-v3-purpose-receipt.ts && tsx scripts/test-count-v3-classified-journey.ts && tsx scripts/test-count-v3-audited-recount.ts && tsx scripts/test-count-v3-treasury-review.ts && tsx scripts/test-count-v3-treasury-acceptance.ts && tsx scripts/test-count-v3-draft-plan.ts && tsx scripts/test-count-v3-transaction-drafts.ts",
     "test:count-v2-contract": "tsx scripts/test-count-v2-contract.ts",
     "test:contribution-dimensions": "tsx scripts/test-contribution-dimensions.ts",
-    "test:roadmap-cycle-06": "tsx scripts/test-roadmap-cycle-06-universal-input.ts",
+    "test:roadmap-cycle-06": "tsx scripts/test-roadmap-cycle-06-universal-input.ts && npm run test:mercado-pago-releases",
     "test:roadmap-cycle-07": "tsx scripts/test-roadmap-cycle-07-voice.ts",
     "benchmark:voice-transcription": "tsx scripts/benchmark-voice-transcription.ts",
     "test:roadmap-cycle-08": "tsx scripts/test-roadmap-cycle-08-intelligence-engine.ts",
@@ -82,13 +82,15 @@
     "test:roadmap-cycle-10": "tsx scripts/test-roadmap-cycle-10-accountant-certification.ts && tsx scripts/test-nestfinance-2026-11-01-ux.ts",
     "test:premium-roadmap-20260925": "tsx scripts/test-premium-roadmap-20260925.ts",
     "test:transaction-create-no-posting": "tsx scripts/test-transaction-create-no-posting.ts",
-    "test:connect-pending-events": "tsx scripts/test-connect-pending-events.ts && tsx scripts/test-connect-pending-outbox.ts && tsx scripts/test-connect-independent-recovery.ts && tsx scripts/test-connect-recovery-workflow.ts"
+    "test:connect-pending-events": "tsx scripts/test-connect-pending-events.ts && tsx scripts/test-connect-pending-outbox.ts && tsx scripts/test-connect-independent-recovery.ts && tsx scripts/test-connect-recovery-workflow.ts",
+    "test:mercado-pago-releases": "tsx scripts/test-mercado-pago-releases.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@millionsnest/ai": "https://github.com/prdanielcunha/NestAI/releases/download/sdk-v0.2.0/millionsnest-ai-0.2.0.tgz",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",
+    "csv-parse": "6.1.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase": "^12.15.0",

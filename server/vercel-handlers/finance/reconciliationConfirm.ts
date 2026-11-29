@@ -506,7 +506,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           preview.lines[0]?.totalCandidates !== 1 ||
           !candidate ||
           candidate.transactionId !== transactionId ||
-          candidate.reconciliationEligible !== true
+          candidate.reconciliationEligible !== true ||
+          (canonicalCandidate.evidence.pixId === 'exact' && candidate.evidence.pixId !== 'exact')
         ) {
           throw { code: 'RECONCILIATION_MATCH_NO_LONGER_VALID' };
         }

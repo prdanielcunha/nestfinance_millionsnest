@@ -36,6 +36,7 @@ export type CountCaptureDetail = {
   version: number;
   formId: string | null;
   countSessionId: string;
+  serviceLabel?: string | null;
   stage: 'count_a' | 'count_b';
   templateVersion?: number;
   materialHidden: boolean;

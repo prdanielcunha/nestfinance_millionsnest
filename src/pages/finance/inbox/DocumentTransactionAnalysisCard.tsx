@@ -13,6 +13,7 @@ import {
   type UniversalEvidenceDetail,
 } from '@/src/services/universalEvidenceInboxService';
 import { generateLedgerId } from '@/shared/finance/ledger/ids';
+import { extractPixEndToEndId } from '@/shared/finance/pixEndToEndId';
 import { formatCnpj } from '@/shared/finance/taxId';
 import { formatTransactionInputAmount } from '../transactions/transactionCreateModel';
 import { DOCUMENT_ANALYSIS_COPY } from './documentAnalysisCopy';
@@ -21,7 +22,14 @@ type Props = {
   evidence: UniversalEvidenceDetail;
   canCreateDraft: boolean;
   onChanged: () => Promise<void> | void;
+  previewAction?: { label: string; href: string; open: () => void; loading: boolean };
 };
+
+const REVIEW_GUIDANCE = {
+  PT: { checkAmount: 'Confira o valor no comprovante.', accountNext: 'Você pode escolher a conta na próxima etapa.', pixId: 'Código da transação Pix (opcional)', pixHint: 'Confira ou copie o código que começa com E no comprovante. Ele ajuda a localizar o Pix no extrato.', pixInvalid: 'Confira o código Pix no comprovante. Ele tem 32 caracteres.' },
+  EN: { checkAmount: 'Check the amount on the receipt.', accountNext: 'You can choose the account in the next step.', pixId: 'Pix transaction ID (optional)', pixHint: 'Check or copy the code starting with E on the receipt. It helps find this Pix payment on the statement.', pixInvalid: 'Check the Pix transaction ID on the receipt. It has 32 characters.' },
+  ES: { checkAmount: 'Comprueba el importe en el comprobante.', accountNext: 'Puedes elegir la cuenta en el siguiente paso.', pixId: 'Código de la transacción Pix (opcional)', pixHint: 'Comprueba o copia el código que empieza con E. Ayuda a encontrar este Pix en el extracto.', pixInvalid: 'Comprueba el código Pix en el comprobante. Tiene 32 caracteres.' },
+} as const;
 
 const PAYMENT_LABELS = {
   PT: {
@@ -72,12 +80,14 @@ export function DocumentTransactionAnalysisCard({
   evidence,
   canCreateDraft,
   onChanged,
+  previewAction,
 }: Props) {
   const navigate = useNavigate();
   const { accessState } = useAuth();
   const { activeFinanceEntityId } = useFinanceEntity();
   const { language } = useLanguage();
   const copy = DOCUMENT_ANALYSIS_COPY[language];
+  const guidance = REVIEW_GUIDANCE[language];
   const analysisEnvelope = evidence.transactionAnalysis;
   const analysis = analysisEnvelope?.analysis || null;
   const organizationId = accessState.organizationId || '';
@@ -97,10 +107,12 @@ export function DocumentTransactionAnalysisCard({
   const [occurredAt, setOccurredAt] = useState('');
   const [counterparty, setCounterparty] = useState('');
   const [description, setDescription] = useState('');
+  const [pixCode, setPixCode] = useState('');
   const [rememberDirectionCorrection, setRememberDirectionCorrection] = useState(false);
   const draftAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
+    setPixCode('');
     if (!analysis) {
       setDirection('');
       setAmountRaw('');
@@ -126,6 +138,9 @@ export function DocumentTransactionAnalysisCard({
     setOccurredAt(analysis.occurredAt.value || '');
     setCounterparty(analysis.counterpartyName.value || '');
     setDescription(analysis.description.value || '');
+    if (analysis.paymentMethod.value === 'pix') {
+      setPixCode(extractPixEndToEndId(analysis.documentNumber.value) ?? '');
+    }
     setAckTax(false);
     setRememberDirectionCorrection(false);
     setDraftError(false);
@@ -177,9 +192,12 @@ export function DocumentTransactionAnalysisCard({
       analysis.analysisStatus === 'unsupported_transaction_kind'
     ),
   );
+  const pixId = analysis?.paymentMethod.value === 'pix' ? pixCode.trim() : '';
+  const pixCodeInvalid = Boolean(pixId && extractPixEndToEndId(pixId) !== pixId);
   const ready = Boolean(
     analysis &&
     !hardBlocked &&
+    !pixCodeInvalid &&
     direction &&
     amountCents > 0 &&
     occurredAt &&
@@ -213,7 +231,9 @@ export function DocumentTransactionAnalysisCard({
       amountCents,
       occurredAt,
       paymentMethod,
-      description: description.trim() || undefined,
+      description: pixId && extractPixEndToEndId(description) !== pixId
+        ? `Pix ${pixId} ${description.replace(/\bE[0-9]{20}[A-Za-z0-9]{11}\b/g, '').trim()}`.trim().slice(0, 180)
+        : description.trim() || undefined,
       counterparty: counterparty.trim() || undefined,
       allocations: categoryId
         ? [{ categoryId, amountCents, fundId: '', costCenterId: '' }]
@@ -364,6 +384,7 @@ export function DocumentTransactionAnalysisCard({
               <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-text-muted">R$</span>
               <input
                 inputMode="numeric"
+                aria-describedby={analysis.totalAmountCents.state !== 'recognized' ? `review-amount-${evidence.evidenceId}` : undefined}
                 value={formatTransactionInputAmount(amountRaw || '0', language)}
                 onChange={(event) => {
                   setAmountRaw(event.target.value.replace(/\D/gu, ''));
@@ -372,6 +393,9 @@ export function DocumentTransactionAnalysisCard({
                 className="min-h-12 w-full rounded-xl border border-border-subtle bg-surface-base pl-10 pr-3 text-base font-semibold tabular-nums text-text-primary outline-none focus:border-accent-primary"
               />
             </div>
+            {analysis.totalAmountCents.state !== 'recognized' ? (
+              <span id={`review-amount-${evidence.evidenceId}`} className="mt-2 block text-sm font-medium text-semantic-warning">{guidance.checkAmount}</span>
+            ) : null}
           </label>
 
           <label className="block">
@@ -402,6 +426,27 @@ export function DocumentTransactionAnalysisCard({
           </label>
         </div>
 
+        {previewAction ? (
+          <div className="mt-4">
+            {previewAction.href ? (
+              <a className="inline-flex min-h-12 items-center text-sm font-semibold text-accent-primary underline underline-offset-4" href={previewAction.href}>{previewAction.label}</a>
+            ) : (
+              <Button variant="secondary" disabled={previewAction.loading} onClick={previewAction.open}>{previewAction.label}</Button>
+            )}
+          </div>
+        ) : null}
+        {analysis.paymentMethod.value === 'pix' ? (
+          <label className="mt-4 block text-sm font-medium text-text-primary">
+            {guidance.pixId}
+            <input value={pixCode} onChange={(event) => setPixCode(event.target.value)} maxLength={32}
+              autoCapitalize="none" spellCheck={false} aria-invalid={pixCodeInvalid}
+              aria-describedby={`review-pix-${evidence.evidenceId}`}
+              className="mt-2 min-h-12 w-full rounded-xl border border-border-subtle bg-surface-base px-3 text-base text-text-primary outline-none focus:border-accent-primary" />
+            <span id={`review-pix-${evidence.evidenceId}`} className={`mt-2 block text-sm ${pixCodeInvalid ? 'text-semantic-danger' : 'text-text-muted'}`}>
+              {pixCodeInvalid ? guidance.pixInvalid : guidance.pixHint}
+            </span>
+          </label>
+        ) : null}
         <label className="mt-4 block">
           <span className="text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">{copy.description}</span>
           <input
@@ -471,7 +516,8 @@ export function DocumentTransactionAnalysisCard({
         ) : null}
 
         <div className="mt-5 rounded-xl border border-accent-primary/15 bg-accent-primary/5 p-4">
-          <p className="text-xs leading-relaxed text-text-muted">{copy.draftBody}</p>
+          <p className="text-sm leading-relaxed text-text-secondary">{guidance.accountNext}</p>
+          <p className="mt-1 text-xs leading-relaxed text-text-muted">{copy.draftBody}</p>
           <Button
             className="mt-3"
             size="lg"
