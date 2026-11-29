@@ -1,6 +1,6 @@
 import { COLLECTION_COPY } from '../count/CountCollectionNotice';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Plus, ShieldX, Split, Trash2 } from 'lucide-react';
 import { APP_ROUTES } from '@/src/app/router/routes';
 import { Button, Surface } from '@/src/components/foundation';
@@ -97,6 +97,7 @@ export default function TransactionCreatePage() {
 function TransactionCreateContent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { state: navigationState } = useLocation();
   const { accessState } = useAuth();
   const { activeFinanceEntityId, activeFinanceEntityName } = useFinanceEntity();
   const organizationId = accessState.organizationId || accessState.organization?.id || '';
@@ -114,22 +115,32 @@ function TransactionCreateContent() {
   const initialDirection = normalizeTransactionCreateDirection(
     searchParams.get('direction'),
   );
+  const importedTransfer = navigationState?.mercadoPagoTransfer;
+  const transferPreview = initialDirection === 'transfer' &&
+    importedTransfer?.organizationId === organizationId &&
+    importedTransfer?.financeEntityId === activeFinanceEntityId &&
+    Number.isSafeInteger(importedTransfer?.amountCents) && importedTransfer.amountCents > 0 &&
+    typeof importedTransfer?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(importedTransfer.date) &&
+    Number.isFinite(Date.parse(importedTransfer.date)) &&
+    typeof importedTransfer?.description === 'string'
+    ? importedTransfer as { amountCents: number; date: string; description: string }
+    : null;
   const [direction, setDirection] =
     useState<TransactionCreateDirection>(initialDirection);
   const [settlementType, setSettlementType] = useState<
     'credit_card_bill' | 'reimbursement' | ''
   >('');
   const [liabilityAccountId, setLiabilityAccountId] = useState('');
-  const [amountRaw, setAmountRaw] = useState('0');
+  const [amountRaw, setAmountRaw] = useState(transferPreview ? String(transferPreview.amountCents) : '0');
   const [occurredAt, setOccurredAt] = useState(
     // The form records the user's local receipt/payment date, not the UTC date.
-    (() => { const today = new Date(); return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; })(),
+    transferPreview?.date ?? (() => { const today = new Date(); return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; })(),
   );
   const [competenceDate, setCompetenceDate] = useState('');
   const [accountId, setAccountId] = useState('');
   const [destinationAccountId, setDestinationAccountId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(transferPreview?.description.slice(0, 180) ?? '');
   const [counterparty, setCounterparty] = useState('');
   const [evidenceIds, setEvidenceIds] = useState<string[]>([]);
   const [evidenceJustification, setEvidenceJustification] = useState('');

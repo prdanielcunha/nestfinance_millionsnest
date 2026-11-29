@@ -36,6 +36,7 @@ import { consumeShareTarget } from '@/src/services/shareTargetService';
 import { classifyUniversalDocumentIntent } from '@/shared/finance/universalInputIntent';
 import type { UniversalEvidenceDocumentType } from '@/shared/finance/universalEvidenceReview';
 import { UNIVERSAL_CAPTURE_COPY } from './universalCaptureCopy';
+import { MercadoPagoReleasePreview } from './MercadoPagoReleasePreview';
 import { UniversalQuickTextEntry } from './UniversalQuickTextEntry';
 
 const MAX_BATCH = 20;
@@ -532,6 +533,10 @@ export default function UniversalCapturePage() {
             <p className="mt-4 text-sm leading-relaxed text-text-muted">{copy.multipleHint} {copy.batchLimit}</p>
             {notice ? <p className="mt-3 text-sm font-medium text-semantic-warning" role="status">{notice}</p> : null}
           </Surface>
+
+          <div key={`${organizationId}:${activeFinanceEntityId}`}>
+            <MercadoPagoReleasePreview organizationId={organizationId} financeEntityId={activeFinanceEntityId} />
+          </div>
 
           {items.length > 0 ? (
             <Surface variant="elevated" radius="xl" className="mt-5 p-5 sm:p-6">

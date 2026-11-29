@@ -82,13 +82,15 @@
     "test:roadmap-cycle-10": "tsx scripts/test-roadmap-cycle-10-accountant-certification.ts && tsx scripts/test-nestfinance-2026-11-01-ux.ts",
     "test:premium-roadmap-20260925": "tsx scripts/test-premium-roadmap-20260925.ts",
     "test:transaction-create-no-posting": "tsx scripts/test-transaction-create-no-posting.ts",
-    "test:connect-pending-events": "tsx scripts/test-connect-pending-events.ts && tsx scripts/test-connect-pending-outbox.ts && tsx scripts/test-connect-independent-recovery.ts && tsx scripts/test-connect-recovery-workflow.ts"
+    "test:connect-pending-events": "tsx scripts/test-connect-pending-events.ts && tsx scripts/test-connect-pending-outbox.ts && tsx scripts/test-connect-independent-recovery.ts && tsx scripts/test-connect-recovery-workflow.ts",
+    "test:mercado-pago-releases": "tsx scripts/test-mercado-pago-releases.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@millionsnest/ai": "https://github.com/prdanielcunha/NestAI/releases/download/sdk-v0.2.0/millionsnest-ai-0.2.0.tgz",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",
+    "csv-parse": "6.1.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase": "^12.15.0",

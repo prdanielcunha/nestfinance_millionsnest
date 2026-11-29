@@ -5,7 +5,7 @@ import {
   RECONCILIATION_MATCH_MAX_CANDIDATES_PER_LINE,
   type ReconciliationMatchableTransaction,
 } from '../shared/finance/reconciliationMatchPreview.js';
-import type { PreparedStatementLine } from '../shared/finance/reconciliationStatementLines.js';
+import { prepareStatementLines, type PreparedStatementLine } from '../shared/finance/reconciliationStatementLines.js';
 
 function line(input: Partial<PreparedStatementLine> = {}): PreparedStatementLine {
   return {
@@ -108,6 +108,45 @@ verify(
     multiple.lines[0]?.candidates[1]?.transactionId === 'tx_b',
   'sorting is deterministic and transparent: exact date before adjacent date',
 );
+
+const pixId = 'E00000000202609021200AbCdEf12345';
+const otherPixId = 'E00000000202609021200AbCdEf54321';
+const pixStatement = prepareStatementLines(`02/09/2026 PIX ${pixId} 100,00 C`);
+const pixMatches = buildReconciliationMatchPreview(
+  pixStatement.lines,
+  [
+    tx('wrong_pix', { description: `Pix ${otherPixId}` }),
+    tx('amount_only'),
+    tx('exact_pix', { description: `Pix ${pixId}` }),
+    tx('other_account', { description: `Pix ${pixId}`, accountId: 'acc_other' }),
+  ],
+  'acc_main',
+);
+verify(
+  pixMatches.lines[0]?.totalCandidates === 1 &&
+    pixMatches.lines[0]?.candidates[0]?.transactionId === 'exact_pix' &&
+    pixMatches.lines[0]?.candidates[0]?.evidence.pixId === 'exact' &&
+    pixMatches.autoSelected === false && pixMatches.requiresHumanConfirmation,
+  'a same-account Pix ID distinguishes equal credits and still requires a human',
+);
+const pixMismatch = buildReconciliationMatchPreview(
+  pixStatement.lines,
+  [
+    tx('wrong_pix', { description: `Pix ${otherPixId}` }),
+    tx('wrong_pix_exception', { description: `Pix ${otherPixId}`, amountCents: 10100 }),
+  ],
+  'acc_main',
+);
+verify(
+  pixMismatch.noCandidateLines === 1 && pixMismatch.lines[0]?.exceptionCandidates?.length === 0,
+  'conflicting Pix IDs are excluded from matches and exception suggestions',
+);
+const ambiguousPix = buildReconciliationMatchPreview(
+  [line({ raw: `02/09/2026 PIX ${pixId} ${otherPixId} 100,00 C` })],
+  [tx('one', { description: `Pix ${pixId}` }), tx('two', { description: `Pix ${otherPixId}` })],
+  'acc_main',
+);
+verify(ambiguousPix.multipleCandidateLines === 1, 'a line with multiple Pix IDs remains ambiguous');
 
 const excluded = buildReconciliationMatchPreview(
   [line()],
