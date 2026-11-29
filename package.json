@@ -73,7 +73,7 @@
     "test:roadmap-cycle-05": "tsx scripts/test-roadmap-cycle-05-count-to-proposals.ts && tsx scripts/test-contribution-dimensions.ts && tsx scripts/test-count-v2-contract.ts && tsx scripts/test-count-verification-policy.ts && tsx scripts/test-count-v3-persistent-gateway.ts && tsx scripts/test-count-v3-entity-policy.ts && tsx scripts/test-count-v3-purpose-receipt.ts && tsx scripts/test-count-v3-classified-journey.ts && tsx scripts/test-count-v3-audited-recount.ts && tsx scripts/test-count-v3-treasury-review.ts && tsx scripts/test-count-v3-treasury-acceptance.ts && tsx scripts/test-count-v3-draft-plan.ts && tsx scripts/test-count-v3-transaction-drafts.ts",
     "test:count-v2-contract": "tsx scripts/test-count-v2-contract.ts",
     "test:contribution-dimensions": "tsx scripts/test-contribution-dimensions.ts",
-    "test:roadmap-cycle-06": "tsx scripts/test-roadmap-cycle-06-universal-input.ts",
+    "test:roadmap-cycle-06": "tsx scripts/test-roadmap-cycle-06-universal-input.ts && npm run test:mercado-pago-releases",
     "test:roadmap-cycle-07": "tsx scripts/test-roadmap-cycle-07-voice.ts",
     "benchmark:voice-transcription": "tsx scripts/benchmark-voice-transcription.ts",
     "test:roadmap-cycle-08": "tsx scripts/test-roadmap-cycle-08-intelligence-engine.ts",

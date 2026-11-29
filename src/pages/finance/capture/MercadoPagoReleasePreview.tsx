@@ -17,9 +17,9 @@ const COPY = {
     choose: 'Escolher CSV', change: 'Trocar CSV', clear: 'Fechar prévia', loading: 'Lendo arquivo…',
     invalid: 'Não foi possível ler este arquivo. Exporte de novo o CSV de Liberações, com os cabeçalhos originais.',
     tooLarge: 'O arquivo passa de 2 MB. Exporte um período menor no Mercado Pago.',
-    entries: (n: number) => `${n} movimentações para conferir`,
-    skipped: (n: number) => `${n} linhas ficaram fora da prévia por dados inválidos ou moeda diferente de reais.`,
-    duplicates: (n: number) => `${n} linhas repetidas foram ignoradas.`,
+    entries: (n: number) => n === 1 ? '1 movimentação para conferir' : `${n} movimentações para conferir`,
+    skipped: (n: number) => `Fora da prévia por dados inválidos ou outra moeda: ${n}.`,
+    duplicates: (n: number) => n === 1 ? '1 linha repetida foi ignorada.' : `${n} linhas repetidas foram ignoradas.`,
     noItems: 'Este arquivo não tem movimentações que possam ser exibidas.',
     gross: 'Valor bruto', fee: 'Tarifa Mercado Pago', credit: 'Líquido creditado', debit: 'Líquido debitado',
     payment: 'Pagamento liberado', payout: 'Saque ou repasse', other: 'Outra operação',
@@ -35,9 +35,9 @@ const COPY = {
     choose: 'Choose CSV', change: 'Replace CSV', clear: 'Close preview', loading: 'Reading file…',
     invalid: 'Could not read this file. Export the Releases CSV again with its original headers.',
     tooLarge: 'The file exceeds 2 MB. Export a shorter period in Mercado Pago.',
-    entries: (n: number) => `${n} transactions to review`,
-    skipped: (n: number) => `${n} rows were skipped because of invalid data or a currency other than BRL.`,
-    duplicates: (n: number) => `${n} repeated rows were skipped.`,
+    entries: (n: number) => n === 1 ? '1 transaction to review' : `${n} transactions to review`,
+    skipped: (n: number) => `Skipped due to invalid data or a different currency: ${n}.`,
+    duplicates: (n: number) => n === 1 ? '1 repeated row was skipped.' : `${n} repeated rows were skipped.`,
     noItems: 'This file has no transactions to display.',
     gross: 'Gross amount', fee: 'Mercado Pago fee', credit: 'Net credit', debit: 'Net debit',
     payment: 'Released payment', payout: 'Withdrawal or payout', other: 'Other transaction',
@@ -53,9 +53,9 @@ const COPY = {
     choose: 'Elegir CSV', change: 'Cambiar CSV', clear: 'Cerrar vista previa', loading: 'Leyendo archivo…',
     invalid: 'No se pudo leer el archivo. Vuelve a exportar el CSV de Liberaciones con los encabezados originales.',
     tooLarge: 'El archivo supera 2 MB. Exporta un período más corto en Mercado Pago.',
-    entries: (n: number) => `${n} movimientos para revisar`,
-    skipped: (n: number) => `${n} filas se omitieron por datos inválidos o moneda distinta del real.`,
-    duplicates: (n: number) => `Se omitieron ${n} filas repetidas.`,
+    entries: (n: number) => n === 1 ? '1 movimiento para revisar' : `${n} movimientos para revisar`,
+    skipped: (n: number) => `Filas omitidas por datos inválidos u otra moneda: ${n}.`,
+    duplicates: (n: number) => n === 1 ? 'Se omitió 1 fila repetida.' : `Se omitieron ${n} filas repetidas.`,
     noItems: 'Este archivo no tiene movimientos para mostrar.',
     gross: 'Importe bruto', fee: 'Comisión Mercado Pago', credit: 'Crédito neto', debit: 'Débito neto',
     payment: 'Pago liberado', payout: 'Retiro o traspaso', other: 'Otra operación',
@@ -137,8 +137,8 @@ export function MercadoPagoReleasePreview({ organizationId, financeEntityId }: {
           <p className="mt-1 text-sm leading-relaxed text-text-secondary">{copy.intro}</p>
           <p className="mt-1 text-sm text-text-muted">{copy.privacy}</p>
         </div>
-        <Button ref={chooseButton} variant="secondary" size="lg" onClick={() => input.current?.click()} disabled={loading}>
-          <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+        <Button ref={chooseButton} variant="secondary" size="lg"
+          leadingIcon={<FileSpreadsheet className="h-5 w-5" />} onClick={() => input.current?.click()} disabled={loading}>
           {loading ? copy.loading : preview ? copy.change : copy.choose}
         </Button>
       </div>
@@ -164,7 +164,8 @@ export function MercadoPagoReleasePreview({ organizationId, financeEntityId }: {
                 <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {([
                     [copy.gross, row.grossCents], [copy.fee, row.feeCents],
-                    [copy.credit, row.creditCents], [copy.debit, row.debitCents],
+                    [copy.credit, row.creditCents === 0 && row.debitCents ? null : row.creditCents],
+                    [copy.debit, row.debitCents === 0 && row.creditCents ? null : row.debitCents],
                   ] as const).map(([label, cents]) => cents === null ? null : (
                     <div key={label}>
                       <dt className="text-sm text-text-secondary">{label}</dt>
