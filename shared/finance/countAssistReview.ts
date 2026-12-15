@@ -26,7 +26,7 @@ export function prepareCountAssistReview(input: unknown): CountAssistReview {
   const seen = new Set<string>();
   for (const [row, raw] of input.lines.entries()) {
     if (!isRecord(raw) || !exactKeys(raw, ['purpose', 'receiptMethod', 'amountCents', 'uncertainFields']) ||
-        !Array.isArray(raw.uncertainFields) || raw.uncertainFields.some(f => !['purpose', 'receiptMethod', 'amountCents'].includes(String(f)))) {
+        !Array.isArray(raw.uncertainFields) || raw.uncertainFields.some(f => typeof f !== 'string' || !['purpose', 'receiptMethod', 'amountCents'].includes(f))) {
       issues.push({ row, field: 'lines', reason: 'invalid' });
       continue;
     }
@@ -36,7 +36,7 @@ export function prepareCountAssistReview(input: unknown): CountAssistReview {
     for (const field of fields) {
       if (uncertainty.includes(field)) issues.push({ row, field, reason: 'uncertain' });
       else if (raw[field] === null || raw[field] === undefined) issues.push({ row, field, reason: 'missing' });
-      else if (field === 'purpose' && !['tithe', 'offering', 'other'].includes(String(raw[field])) ||
+      else if (field === 'purpose' && (typeof raw[field] !== 'string' || !['tithe', 'offering', 'other'].includes(raw[field])) ||
                field === 'receiptMethod' && !CONTRIBUTION_RECEIPT_METHODS.includes(raw[field] as ContributionReceiptMethod) ||
                field === 'amountCents' && !isCents(raw[field])) issues.push({ row, field, reason: 'invalid' });
     }
