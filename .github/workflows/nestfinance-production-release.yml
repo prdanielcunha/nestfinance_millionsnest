@@ -227,10 +227,11 @@ jobs:
             process.exit(1);
           }
           const liveSha = crypto.createHash('sha256').update(files[0].content).digest('hex');
-          // Hub production 8983f002 (PR467), verified publication run 39852181752.
-          // Audited delta only excludes trial_usage and musicscaleLiveAiUsage from
-          // generic browser writes. Finance/root/membership/audit protections are unchanged.
-          const approvedHubSha = 'f4751402d5cf9daf37c8685b2dcd4b5367ed62f91276242c5c784938634d480c';
+          // Hub production commit 3c5e1532 (PR525), candidate source SHA-256.
+          // Merge this pin ONLY after Hub Rules Deploy 49651189532 succeeds and
+          // proves this exact published hash. Keep exact-byte fail-closed check.
+          // Scoped Hub delta protects the NestBalance session revocation marker.
+          const approvedHubSha = 'ac889bce9a8bb2496627cef32e48c36d03309d541e2a6271ed3b943fd22bc399';
           if (liveSha !== approvedHubSha) {
             console.error('NESTFINANCE_SHARED_FIRESTORE_HUB_POLICY_DRIFT');
             process.exit(1);
