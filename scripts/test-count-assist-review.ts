@@ -12,4 +12,10 @@ assert.deepEqual(prepareCountAssistReview({ lines: [tithe, {...tithe, amountCent
 assert.equal(prepareCountAssistReview({ lines: [tithe, {...tithe, receiptMethod: 'pix'}] }).status, 'review_required');
 assert.equal(prepareCountAssistReview({ lines: [{...tithe, amountCents: 0}], controlTotalCents: 0 }).status, 'review_required');
 for (const raw of [null, {}, { lines: [] }, { lines: [tithe], confirmed: true }, { lines: [{...tithe, classificationSource: 'explicit'}] }, { lines: [{...tithe, amountCents: '30000'}] }, { lines: [{...tithe, amountCents: -1}] }, { lines: [{...tithe, amountCents: 0.5}] }, { lines: [{...tithe, purpose: 'pix'}] }, { lines: [{...tithe, uncertainFields: ['unknown']}] }, { lines: [tithe], controlTotalCents: '30000' }]) assert.equal(prepareCountAssistReview(raw).status, 'clarify');
+for (const invalid of [
+  { ...tithe, purpose: ['tithe'] },
+  { ...tithe, purpose: { toString: null } },
+  { ...tithe, uncertainFields: [['amountCents']] },
+  { ...tithe, uncertainFields: [{ toString: null }] },
+]) assert.equal(prepareCountAssistReview({ lines: [invalid] }).status, 'clarify');
 console.log('Count Assist review: exact cents, required fields, uncertain values, duplicate dimensions, control totals and advisory-only output passed');
