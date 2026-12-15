@@ -34,7 +34,7 @@ function words(s: string): number | null {
   return null;
 }
 function cents(s: string): number | null {
-  s=s.trim().replace(/^r\$\s*/, '').replace(/\s+reais?$/, '');
+  s=s.trim().replace(/^r\$\s*/, '').replace(/\s+(?:real|reais)$/, '');
   if (/^(?:\d{1,7}|\d{1,3}(?:\.\d{3}){1,2})(?:,\d{1,2})?$/.test(s)) {
     const [whole,decimal='']=s.replace(/\./g,'').split(',');
     const amount=Number(whole)*100+Number(decimal.padEnd(2,'0'));
