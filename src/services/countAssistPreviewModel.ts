@@ -18,7 +18,7 @@ export function parseCountAssistPreview(raw:unknown,sessionId:string,version:num
     return {status:'restate',prompt:raw.prompt,lines:[]};
   }
   if(!exact(raw,['schemaVersion','countSessionId','expectedVersion','advisoryOnly','requiresHumanConfirmation','status','prompt','candidates'])||
-     !['review','clarification'].includes(String(raw.status))||!record(raw.candidates)||!exact(raw.candidates,['lines'])||
+     (raw.status!=='review'&&raw.status!=='clarification')||!record(raw.candidates)||!exact(raw.candidates,['lines'])||
      !Array.isArray(raw.candidates.lines)||raw.candidates.lines.length!==2)
     throw Error('COUNT_ASSIST_INVALID_RESPONSE');
   const lines:AssistLine[]=raw.candidates.lines.map(v=>{
