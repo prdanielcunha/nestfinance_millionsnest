@@ -48,7 +48,7 @@ export function CountAssistTextPanel({organizationId,entityId,sessionId,version,
          <div className="flex items-center justify-between gap-3"><span className="font-medium text-text-primary">{t[line.purpose]}</span><span className="tabular-nums font-semibold text-text-primary">{money(line.amountCents)}</span></div>
          <label className="mt-2 block text-sm text-text-secondary">{t.method}
            <select value={line.receiptMethod??''} disabled={disabled} className="mt-1 min-h-11 w-full rounded-lg border border-border-subtle bg-surface-base px-2"
-             onChange={e=>{const method=e.target.value as ContributionReceiptMethod;if(!METHODS.includes(method))return;setPreview(p=>p?{...p,lines:p.lines.map((l,i)=>i===index?{...l,receiptMethod:method}:l)}:null);}}>
+             onChange={e=>{const method=e.target.value as ContributionReceiptMethod;if(!METHODS.includes(method))return;setPreview(p=>p&&p.status!=='restate'?{...p,lines:p.lines.map((l,i)=>i===index?{...l,receiptMethod:method}:l)}:p);}}>
              <option value="">{t.choose}</option>{METHODS.map(m=><option key={m} value={m}>{t[m]}</option>)}
            </select>
          </label>
