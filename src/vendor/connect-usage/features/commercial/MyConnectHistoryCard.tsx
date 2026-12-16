@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import type {UsageCounts,UsageMeter} from '../../core/client/connectUsageViewModel';
 import type {LanguageCode} from '../../types';
 import {loadConnectUsageHistory,type UsageHistory} from '../../core/client/connectUsageHistory';
 type Props={selection:{appId:string;holder:{kind:'organization'|'household'|'personal';ref:string}};sessionKey:string;getIdToken:()=>Promise<string>;fetchFn?:typeof fetch;language:LanguageCode;enabled:boolean};
@@ -30,7 +31,7 @@ function History({selection,getIdToken,fetchFn,language,sessionKey}:Props&{key?:
  <p className="text-xs text-slate-600 dark:text-slate-300">{t.shared}</p>
  {!result?<p role="status" className="text-sm">{!current||current.loading?t.loading:t.error}</p>:result.rows.length===0?<p role="status">{t.empty}</p>:result.rows.map((row,i)=><article key={i} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
  <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold"><span>{t[row.kind]}</span><span>{t[row.status]}</span></div><p className="text-xs">{date(row.startsAtMs)} – {date(row.expiresAtMs)}</p>
- <div className="space-y-2">{Object.entries(row.meters).map(([meter,m])=>m?<div key={meter} className="text-xs"><div className="font-medium">{t[meter as keyof typeof t]}</div><div className="flex flex-wrap gap-x-3 gap-y-1"><span>{t.granted}: {m.granted.toLocaleString(language)}</span><span>{t.consumed}: {m.consumed.toLocaleString(language)}</span><span>{t.available}: {row.status==='scheduled'?'—':m.available.toLocaleString(language)}</span><span>{t.reserved}: {m.reserved.toLocaleString(language)}</span><span>{t.retired}: {m.retired.toLocaleString(language)}</span></div></div>:null)}</div>
+ <div className="space-y-2">{(Object.entries(row.meters) as [UsageMeter,UsageCounts|undefined][]).map(([meter,m])=>m?<div key={meter} className="text-xs"><div className="font-medium">{t[meter as keyof typeof t]}</div><div className="flex flex-wrap gap-x-3 gap-y-1"><span>{t.granted}: {m.granted.toLocaleString(language)}</span><span>{t.consumed}: {m.consumed.toLocaleString(language)}</span><span>{t.available}: {row.status==='scheduled'?'—':m.available.toLocaleString(language)}</span><span>{t.reserved}: {m.reserved.toLocaleString(language)}</span><span>{t.retired}: {m.retired.toLocaleString(language)}</span></div></div>:null)}</div>
  </article>)}
  <div className="flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={()=>{setPage([null]);setAttempt(n=>n+1);}}>{t.refresh}</button>{page.length>1&&<button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={()=>setPage(p=>p.slice(0,-1))}>{t.previous}</button>}{result?.nextCursor&&<button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={()=>setPage(p=>[...p,result.nextCursor])}>{t.next}</button>}</div>
  </>}
