@@ -12,7 +12,7 @@ const COPY={
 const METHODS=['cash','pix','card','bank_transfer','other'] as const;
 
 export function CountAssistTextPanel({organizationId,entityId,sessionId,version,language,disabled,hasValues,onApply}:{
- organizationId:string;entityId:string;sessionId:string;version:number;language:keyof typeof COPY;
+ key?:string;organizationId:string;entityId:string;sessionId:string;version:number;language:keyof typeof COPY;
  disabled:boolean;hasValues:boolean;onApply:(values:Record<string,string>)=>void;
 }){
  const t=COPY[language],locale=language==='PT'?'pt-BR':language==='EN'?'en':'es';
