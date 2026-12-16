@@ -47,7 +47,7 @@ function rowAt(input:unknown,row:number|null):RecordValue|null {
   const v=input.lines[row];return record(v)?v:null;
 }
 export type CountAssistPrompt =
-  | {kind:'clarification'; issue:Issue; text:string; canConfirmSuggestedValue:boolean}
+  | {kind:'clarification'; issue:Issue & {field:Field}; text:string; canConfirmSuggestedValue:boolean}
   | {kind:'restate';text:string}
   | {kind:'review';text:string;totalCents:number;requiresHumanConfirmation:true};
 export function describeCountAssistProposal(input:unknown,locale:Locale='pt-BR'):CountAssistPrompt {
