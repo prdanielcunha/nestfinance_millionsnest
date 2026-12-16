@@ -222,7 +222,7 @@ function CountVerificationBody() {
     sessionId={sessionId} accessState={accessState} language={language} organizationId={organizationId} entityId={entityId}/>;
 }
 function CountVerificationScopedBody({sessionId,accessState,language,organizationId,entityId}:{
- sessionId?:string;accessState:ReturnType<typeof useAuth>['accessState'];language:keyof typeof WORDS;organizationId:string;entityId:string;
+ key?:string;sessionId?:string;accessState:ReturnType<typeof useAuth>['accessState'];language:keyof typeof WORDS;organizationId:string;entityId:string;
 }) {
   const navigate = useNavigate();
   const w = WORDS[language];
@@ -518,8 +518,8 @@ function CountVerificationScopedBody({sessionId,accessState,language,organizatio
                   {COUNT_ASSIST_UI_ENABLED && accessState.status === 'granted' && mode === 'independent' && !session.ownConfirmations.length &&
                     <CountAssistTextPanel key={JSON.stringify([session.id,session.version,language])}
                       organizationId={organizationId} entityId={entityId} sessionId={session.id} version={session.version}
-                      language={language} disabled={busy} hasValues={Object.values(values).some(v=>v.trim()!=='') || controlTotal.trim()!==''}
-                      onApply={candidate=>setValues(previous=>Object.values(previous).some(v=>v.trim()!=='')?previous:candidate)}/>}
+                      language={language} disabled={busy} hasValues={Object.values(values).some(v=>typeof v==='string'&&v.trim()!=='') || controlTotal.trim()!==''}
+                      onApply={candidate=>setValues(previous=>Object.values(previous).some(v=>typeof v==='string'&&v.trim()!=='')?previous:candidate)}/>}
                   <fieldset>
                     <legend className="text-sm font-semibold text-text-primary">{w.methodTitle}</legend>
                     <p className="mt-1 text-sm leading-relaxed text-text-muted">{w.methodHint}</p>
