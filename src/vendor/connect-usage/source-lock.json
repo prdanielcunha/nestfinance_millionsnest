@@ -1,6 +1,6 @@
 {
   "repository": "prdanielcunha/millionsnest-connect",
-  "commit": "c160f9acc3db3733830564a485f1ec9517c303cb",
+  "commit": "805605c7c49a005042a515ba9b5fb0ff14c38454",
   "files": {
     "src/vendor/connect-usage/core/client/connectUsageViewModel.ts": {
       "upstream": "src/core/client/connectUsageViewModel.ts",
@@ -32,7 +32,7 @@
     },
     "src/vendor/connect-usage/features/commercial/MyConnectHistoryCard.tsx": {
       "upstream": "src/features/commercial/MyConnectHistoryCard.tsx",
-      "gitBlobSha": "677ef2ed27bfda2c56122bb616510e0204446217"
+      "gitBlobSha": "75793fd4582dfc40846f96f20019801b9650f81e"
     }
   }
 }
