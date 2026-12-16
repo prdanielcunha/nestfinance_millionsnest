@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { getFirebaseAdmin, resetFirebaseAdminForTests } from '../api/_lib/firebaseAdmin.js';
 import { resolveFinanceRequestContext } from '../server/vercel-handlers/finance/accessHelpers.js';
-import { resolveConnectFinanceReadContext, resolveConnectFinanceReadIdentity } from '../server/vercel-handlers/finance/connectReadContext.js';
+import { resolveConnectFinanceReadContext, resolveConnectFinanceReadIdentity, resolveConnectCountAssistReadContext } from '../server/vercel-handlers/finance/connectReadContext.js';
 import { createConnectEntitiesHandler } from '../server/vercel-handlers/finance/connectEntities.js';
 import { createConnectPendingDocumentsHandler } from '../server/vercel-handlers/finance/connectPendingDocuments.js';
 
@@ -71,6 +71,29 @@ try {
   data[memberPath].status = 'revoked'; assert.equal((await select()).statusCode, 403); data[memberPath] = member();
   data[orgPath].entitlements.nestfinance.active = false; assert.equal((await select()).statusCode, 403); data[orgPath].entitlements.nestfinance.active = true;
   claims.systemRole = 'ceo'; claims.permissions = ['*']; data[memberPath].appAccess.nestFinance.permissions = []; assert.equal((await select()).statusCode, 403); data[memberPath] = member();
+  // Count-only compatibility grants and legacy titles cannot expose treasury material.
+  for (const permissions of [
+    ['finance.view','finance.create_drafts','finance.count.execute','finance.balance.view'],
+    ['finance.access.individual_v1','finance.view','finance.count.execute'],
+    ['finance.access.individual_v1','finance.count.execute'],
+  ]) {
+    data[memberPath] = member();
+    data[memberPath].appAccess.nestFinance.permissions = permissions;
+    assert.equal((await select()).statusCode, 200, 'Count needs minimal entity selection');
+    assert.equal((await resolveConnectCountAssistReadContext(request as any)).financeEntityId, 'synthetic-entity-a');
+    await assert.rejects(() => resolveConnectFinanceReadContext(request as any), (error: any) => error.status === 403);
+    const deniedSummary = new Result(); await createConnectPendingDocumentsHandler()(request as any, deniedSummary as any);
+    assert.equal(deniedSummary.statusCode,403);
+    assert(!JSON.stringify(deniedSummary.body).includes('PRIVATE'));
+  }
+  data[memberPath] = member(); data[memberPath].appAccess.nestFinance.permissions = ['finance.access.individual_v1','finance.count.view'];
+  assert.equal((await select()).statusCode,200);
+  await assert.rejects(() => resolveConnectCountAssistReadContext(request as any),(error: any)=>error.status===403);
+  data[memberPath] = member(); data[memberPath].appAccess.nestFinance.permissions = ['organization.manage_team','finance.balance.view'];
+  assert.equal((await select()).statusCode,403);
+  data[memberPath] = member(); data[memberPath].appAccess.nestFinance.permissions = ['finance.access.individual_v1','finance.view','finance.treasury.view'];
+  assert.equal((await resolveConnectFinanceReadContext(request as any)).financeEntityId,'synthetic-entity-a');
+  data[memberPath] = member();
   claims = { uid }; assert.equal((await select()).statusCode, 200, 'unbound direct Firebase identity still requires canonical finance authority');
   claims = { uid, mn_app_id: 'nestfinance', mn_handoff_version: 1, mn_organization_id: org, mn_session_version: 7 }; assert.equal((await select()).statusCode, 200);
   const forwarded = await select({ ...request, headers: { 'x-connect-user-authorization': 'Bearer synthetic-transient', 'x-organization-id': org } }); assert.equal(forwarded.statusCode, 200);
