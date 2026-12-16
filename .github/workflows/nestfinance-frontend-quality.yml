@@ -264,6 +264,8 @@ jobs:
       - name: Desktop finance presentation states
         run: node --import tsx scripts/test-desktop-finance-presentation.tsx
 
+      - name: Meu Connect shared source and authorized usage contract
+        run: npm run test:meu-connect-usage
       - name: Production build
         run: npm run build
 
