@@ -1,4 +1,5 @@
 import React from 'react';
+import {MyConnectUsageIndicators} from './MyConnectUsageIndicators';
 import { MessageSquareText, AudioLines, Mic, Image, FileText, RefreshCw } from 'lucide-react';
 import type { LanguageCode } from '../../types';
 import type { UsageMeter, UsageView } from '../../core/client/connectUsageViewModel';
@@ -41,6 +42,7 @@ export function MyConnectUsageCard({view,language,loading=false,onRefresh}:Props
    {!ready?<p role="status" className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800">{loading?t.loading:t.unavailable}</p>:<>
      {ready.meters.filter(m=>m.id==='messages').map(m=>meter(m,true))}
      <div className="divide-y divide-slate-200 dark:divide-slate-700">{ready.meters.filter(m=>m.id!=='messages').map(m=>meter(m))}</div>
+     <MyConnectUsageIndicators view={ready} language={language}/>
      <p className="text-xs text-slate-600 dark:text-slate-300">{t.updated}: <time dateTime={new Date(ready.asOfMs).toISOString()}>{new Date(ready.asOfMs).toLocaleString(language,{timeZone:'UTC'})} UTC</time></p>
    </>}
    <p className="text-xs text-slate-600 dark:text-slate-300">{t.purchase}</p>

@@ -72,3 +72,7 @@ const historyBrowser=createMeuConnectGateway(async(url,init)=>{
 });
 assert.deepEqual(await loadConnectUsageHistory({selection:{appId:'nestfinance',holder:{kind:'organization',ref:organizationId}},getIdToken:input.getIdToken,fetchFn:historyBrowser,cursor:null},new AbortController().signal,()=>now),history);
 console.log('NestFinance shared history host: default off, scope restriction, route and pagination passed.');
+
+const {projectUsageIndicators}=await import('../src/vendor/connect-usage/core/client/connectUsageAlertView');
+assert.deepEqual(projectUsageIndicators({kind:'ready',asOfMs:now,meters:[{id:'messages',granted:100,consumed:95,available:5,reserved:0,retired:0,availablePercent:5}]}),[{id:'messages',level:95,state:'threshold'}]);
+assert.deepEqual(projectUsageIndicators({kind:'ready',asOfMs:now,meters:[{id:'messages',granted:100,consumed:40,available:0,reserved:60,retired:0,availablePercent:0}]}),[{id:'messages',level:0,state:'unavailable_units'}]);

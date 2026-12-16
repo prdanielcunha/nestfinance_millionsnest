@@ -1,6 +1,6 @@
 {
   "repository": "prdanielcunha/millionsnest-connect",
-  "commit": "805605c7c49a005042a515ba9b5fb0ff14c38454",
+  "commit": "ca79c21225395728473c40be0b4a1b8b396e0a83",
   "files": {
     "src/vendor/connect-usage/core/client/connectUsageViewModel.ts": {
       "upstream": "src/core/client/connectUsageViewModel.ts",
@@ -24,7 +24,7 @@
     },
     "src/vendor/connect-usage/features/commercial/MyConnectUsageCard.tsx": {
       "upstream": "src/features/commercial/MyConnectUsageCard.tsx",
-      "gitBlobSha": "46864dfef6bc7f6d4484404eddb7167429a9e2d4"
+      "gitBlobSha": "7357cc1076e2f198bf0869a0b4f69d9083bdbdcb"
     },
     "src/vendor/connect-usage/core/client/connectUsageHistory.ts": {
       "upstream": "src/core/client/connectUsageHistory.ts",
@@ -33,6 +33,18 @@
     "src/vendor/connect-usage/features/commercial/MyConnectHistoryCard.tsx": {
       "upstream": "src/features/commercial/MyConnectHistoryCard.tsx",
       "gitBlobSha": "75793fd4582dfc40846f96f20019801b9650f81e"
+    },
+    "src/vendor/connect-usage/core/client/connectUsageAlertView.ts": {
+      "upstream": "src/core/client/connectUsageAlertView.ts",
+      "gitBlobSha": "7f342556384acb62b19d8f1d1601b0003f8c1bd8"
+    },
+    "src/vendor/connect-usage/core/runtime/universalUsageAlertShadow.ts": {
+      "upstream": "src/core/runtime/universalUsageAlertShadow.ts",
+      "gitBlobSha": "18c075755d9e0983d9f41ed4b08810bb25c0f459"
+    },
+    "src/vendor/connect-usage/features/commercial/MyConnectUsageIndicators.tsx": {
+      "upstream": "src/features/commercial/MyConnectUsageIndicators.tsx",
+      "gitBlobSha": "3250d62902d85aa86dcc5ea36c559721ef053a9a"
     }
   }
 }
