@@ -66,6 +66,11 @@ jobs:
           npm run test:google-entry-recovery
           node --import tsx scripts/test-connect-pending-documents.ts
           node --import tsx scripts/test-connect-read-entry.ts
+          node --import tsx scripts/test-connect-certified-balance.ts
+          node --import tsx scripts/test-connect-count-assist-preview.ts
+          npm run test:meu-connect-usage
+          npm run test:roadmap-cycle-05
+          npm run test:roadmap-cycle-06
           node --import tsx scripts/test-finance-request-context.ts
           node --import tsx scripts/test-handoff-token-binding.ts
           node --import tsx scripts/test-universal-evidence-inbox-i2a.ts
