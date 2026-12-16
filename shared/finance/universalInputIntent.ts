@@ -52,22 +52,48 @@ const UNITS:Record<string,number>={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinc
 const TENS:Record<string,number>={vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90};
 const HUNDREDS:Record<string,number>={cento:100,duzentos:200,duzentas:200,trezentos:300,trezentas:300,quatrocentos:400,quatrocentas:400,quinhentos:500,quinhentas:500,seiscentos:600,seiscentas:600,setecentos:700,setecentas:700,oitocentos:800,oitocentas:800,novecentos:900,novecentas:900};
 const own=(o:Record<string,number>,k:string)=>Object.hasOwn(o,k);
-function wordsToReais(s:string):number|null{
+function underThousand(s:string):number|null{
   if(s==='cem')return 100;
   if(own(UNITS,s))return UNITS[s];
   if(own(TENS,s))return TENS[s];
-  if(s==='mil')return 1000;
   const parts=s.split(' e ');
   if(parts.length===2&&own(TENS,parts[0])&&own(UNITS,parts[1])&&UNITS[parts[1]]<10)return TENS[parts[0]]+UNITS[parts[1]];
   if(own(HUNDREDS,parts[0])){
     if(parts.length===1)return parts[0]==='cento'?null:HUNDREDS[parts[0]];
-    const tail=wordsToReais(parts.slice(1).join(' e '));
+    const tail=underThousand(parts.slice(1).join(' e '));
     return tail!==null&&tail<100?HUNDREDS[parts[0]]+tail:null;
   }
   return null;
 }
-const WORD_PATTERN = [...Object.keys(UNITS),...Object.keys(TENS),...Object.keys(HUNDREDS),'cem','mil'].sort((a,b)=>b.length-a.length).join('|');
-const WORD_AMOUNT=new RegExp('\\b(?:'+WORD_PATTERN+')(?: e (?:'+WORD_PATTERN+')){0,3}\\b','g');
+// Parse the ENTIRE contiguous written amount, never a trailing "mil" alone.
+// Unsupported scale combinations and fractional expressions require review.
+function wordsToReais(s:string):number|null{
+  let rest=s,total=0;
+  const million=/^(?:(.+) )?(milhao|milhoes)(?: (.*))?$/.exec(rest);
+  if(million){
+    const count=million[1]?underThousand(million[1]):null;
+    if(count===null||count<1||(count===1)!==(million[2]==='milhao'))return null;
+    total=count*1_000_000;
+    rest=(million[3]??'').replace(/^e /,'');
+    if(million[3]!==undefined&&!rest)return null;
+  }
+  const thousand=/^(?:(.+) )?mil(?: (.*))?$/.exec(rest);
+  if(thousand){
+    const count=thousand[1]?underThousand(thousand[1]):1;
+    if(count===null||count<1)return null;
+    total+=count*1000;
+    rest=(thousand[2]??'').replace(/^e /,'');
+    if(thousand[2]!==undefined&&!rest)return null;
+  }
+  if(rest){
+    const tail=underThousand(rest);
+    if(tail===null)return null;
+    total+=tail;
+  }
+  return Number.isSafeInteger(total)&&total>0&&total<=100_000_000?total:null;
+}
+const WORD_PATTERN = [...Object.keys(UNITS),...Object.keys(TENS),...Object.keys(HUNDREDS),'cem','mil','milhao','milhoes','bilhao','bilhoes','trilhao','trilhoes','zero'].sort((a,b)=>b.length-a.length).join('|');
+const WORD_AMOUNT=new RegExp('\\b(?:'+WORD_PATTERN+')(?: (?:e )?(?:'+WORD_PATTERN+'))*\\b','g');
 function numericCents(raw:string):number|null{
   const s=raw.trim();
   let normalized=s;
@@ -81,6 +107,9 @@ function numericCents(raw:string):number|null{
 }
 function amountCandidates(text:string):number[]|null{
   const withoutDates=text.replace(DATE_TOKEN,' ');
+  // Mixed digit/word scales, fractional speech and shorthand require an
+  // explicit monetary value. Do not quietly interpret "2 mil" as R$2.
+  if(/\d\s*(?:mil|milhao|milhoes|bilhao|bilhoes|trilhao|trilhoes|k|mi)\b|\b(?:e meio|e meia|meio milhao|meia centena|meia duzia)\b/.test(withoutDates))return null;
   // Reject signed, percent, quantities/ranges, ambiguous decimals and
   // numerical fragments instead of matching a prefix of a monetary value.
   if(/(?:^|[\s$])[-+]\s*\d|\d\s*%|\d\s*(?:a|ate|to)\s*\d|\d\s+\d|\d[.,][.,]|\b(?:centavos|cents|centimos)\b/.test(withoutDates))return null;
@@ -151,8 +180,9 @@ export function parseUniversalTextIntent(rawText: string, now = new Date()): Uni
     direction=null;clarification='scheduled';
   }else if(/\b(nao\s+(?:paguei|recebi|transferi|comprei|gastei)|not paid|did not pay|no pague|cancelad[oa]s?|estornad[oa]s?|reversed)\b/.test(text)){
     direction=null;clarification='operation';
-  }else if([transfer,income,expense].filter(Boolean).length>1||methods>1){
-    direction=null;clarification='multiple';
+  }else if([transfer,income,expense].filter(Boolean).length>1||methods>1||
+    Array.from(text.matchAll(/\b(?:paguei|comprei|gastei|recebi|transferi|paid|bought|spent|received|transferred|pague|recibi|traspase)\b/g)).length>1){
+    direction=null;amountCents=null;clarification='multiple';
   }else if(/\b(cerca de|aproximadamente|mais ou menos|uns|umas|e pouco|about|around|approximately|aproximado|parcelas?|installments?|cuotas?|unidades?|vezes)\b/.test(text)){
     amountCents=null;clarification='amount';
   }else if(!direction)clarification='operation';
