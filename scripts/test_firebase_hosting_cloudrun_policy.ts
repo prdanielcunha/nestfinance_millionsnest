@@ -124,7 +124,7 @@ assert.doesNotMatch(
   'Finance production must not publish shared Hub Firestore Rules or indexes',
 );
 assert.match(productionRelease, /NESTFINANCE_SHARED_FIRESTORE_HUB_POLICY_DRIFT/, 'Fail closed on a changed shared Rules fingerprint');
-assert.match(productionRelease, /f4751402d5cf9daf37c8685b2dcd4b5367ed62f91276242c5c784938634d480c/, 'Require the audited canonical Hub authority fingerprint');
+assert.match(productionRelease, /ac889bce9a8bb2496627cef32e48c36d03309d541e2a6271ed3b943fd22bc399/, 'Require the audited canonical Hub authority fingerprint');
 
 // Preserve runtime and IAM except the two explicitly reviewed payable switches.
 assert.doesNotMatch(productionRelease, /--set-env-vars|gcloud run deploy|add-iam-policy-binding|--allow-unauthenticated|--no-allow-unauthenticated/);
