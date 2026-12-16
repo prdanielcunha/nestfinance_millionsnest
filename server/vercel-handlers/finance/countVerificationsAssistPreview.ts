@@ -30,11 +30,11 @@ async function loadOwnContext(req: VercelRequest, entity: string, count: string)
  * The expected Count version is checked against the authenticated snapshot;
  * future submission must revalidate and CAS through canonical Count.
  */
-export function createCountAssistPreviewHandler(load: Loader = loadOwnContext) {
+export function createCountAssistPreviewHandler(load: Loader = loadOwnContext, enabled = () => process.env.NESTFINANCE_COUNT_ASSIST_PREVIEW_ENABLED === 'true') {
   return async (req: VercelRequest, res: VercelResponse) => {
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'POST') return res.status(405).json({error:'METHOD_NOT_ALLOWED'});
-    if (process.env.NESTFINANCE_COUNT_ASSIST_PREVIEW_ENABLED !== 'true') return res.status(404).json({error:'COUNT_ASSIST_NOT_ENABLED'});
+    if (!enabled()) return res.status(404).json({error:'COUNT_ASSIST_NOT_ENABLED'});
     try {
       assertCountV3Enabled();
       const body:unknown=req.body;
