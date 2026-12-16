@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import connectCertifiedBalance from '../server/vercel-handlers/finance/connectCertifiedBalance.js';
 import connectEntities from '../server/vercel-handlers/finance/connectEntities.js';
 
 import connectPendingDocuments from '../server/vercel-handlers/finance/connectPendingDocuments.js';
@@ -188,6 +189,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     case 'entities-detail': return entitiesDetail(req, res);
     case 'entities-list': return entitiesList(req, res);
     case 'entities-accessible': return entitiesAccessible(req, res);
+    case 'connect-certified-balance': return connectCertifiedBalance(req, res);
     case 'connect-entities': return connectEntities(req, res);
     case 'ecosystem-overview': return ecosystemOverview(req, res);
     case 'finance-hub-read-model': return financeHubReadModel(req, res);
