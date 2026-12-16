@@ -1,3 +1,4 @@
+import { MeuConnectPanel } from '@/src/components/finance/MeuConnectPanel';
 import { APP_ROUTES } from '@/src/app/router/routes';
 import { ArrowLeft, ChevronRight, Landmark, Tags, Wallet, Users } from 'lucide-react';
 import { COUNT_V3_UI_ENABLED } from '@/src/services/countV3Service';
@@ -117,6 +118,7 @@ export default function FinanceSettingsPage() {
             </button>
           ))}
         </Surface>
+        <MeuConnectPanel />
       </main>
     </div>
   );
