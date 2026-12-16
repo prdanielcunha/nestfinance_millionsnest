@@ -8,7 +8,8 @@ import { useFinanceEntity } from '@/src/contexts/FinanceEntityContext';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { useAuth } from '@/src/hooks/useAuth';
 import { hasEffectiveCapability } from '@/src/lib/permissions';
-import { countV3Service, COUNT_V3_UI_ENABLED, type CountV3Session } from '@/src/services/countV3Service';
+import { CountAssistTextPanel } from './CountAssistTextPanel';
+import { countV3Service, COUNT_V3_UI_ENABLED, COUNT_ASSIST_UI_ENABLED, type CountV3Session } from '@/src/services/countV3Service';
 import type { ContributionReceiptMethod } from '../../../../shared/finance/contributionBreakdown.js';
 import type { CountV3ClassifiedReceipt } from '../../../../shared/finance/countV3PurposeReceipt.js';
 import type { CountV3TreasuryReviewPacket } from '../../../../shared/finance/countV3TreasuryReview.js';
@@ -211,13 +212,20 @@ function makeClassifiedLines(raw: Record<string,string>): CountV3ClassifiedRecei
 
 function CountVerificationBody() {
   const { sessionId } = useParams<{sessionId?:string}>();
-  const navigate = useNavigate();
   const { activeFinanceEntityId } = useFinanceEntity();
-  const { accessState } = useAuth();
+  const { accessState, user } = useAuth();
   const { language } = useLanguage();
-  const w = WORDS[language];
   const organizationId = accessState.organizationId || accessState.organization?.id || '';
   const entityId = activeFinanceEntityId || '';
+  // Reset the complete local form synchronously across identities/entities.
+  return <CountVerificationScopedBody key={JSON.stringify([user?.uid,accessState.status,organizationId,entityId,sessionId])}
+    sessionId={sessionId} accessState={accessState} language={language} organizationId={organizationId} entityId={entityId}/>;
+}
+function CountVerificationScopedBody({sessionId,accessState,language,organizationId,entityId}:{
+ sessionId?:string;accessState:ReturnType<typeof useAuth>['accessState'];language:keyof typeof WORDS;organizationId:string;entityId:string;
+}) {
+  const navigate = useNavigate();
+  const w = WORDS[language];
   const enabled = COUNT_V3_UI_ENABLED;
   const canCreate = hasEffectiveCapability(accessState, 'finance.count.execute');
   const canReopen = hasEffectiveCapability(accessState, 'finance.manage');
@@ -507,6 +515,11 @@ function CountVerificationBody() {
                     <input value={physicalCounterLabel} onChange={event => setPhysicalCounterLabel(event.target.value)}
                       maxLength={120} className="mt-2 w-full rounded-xl border border-border-subtle bg-surface-base p-3" />
                   </label>}
+                  {COUNT_ASSIST_UI_ENABLED && accessState.status === 'granted' && mode === 'independent' && !session.ownConfirmations.length &&
+                    <CountAssistTextPanel key={JSON.stringify([session.id,session.version,language])}
+                      organizationId={organizationId} entityId={entityId} sessionId={session.id} version={session.version}
+                      language={language} disabled={busy} hasValues={Object.values(values).some(v=>v.trim()!=='') || controlTotal.trim()!==''}
+                      onApply={candidate=>setValues(previous=>Object.values(previous).some(v=>v.trim()!=='')?previous:candidate)}/>}
                   <fieldset>
                     <legend className="text-sm font-semibold text-text-primary">{w.methodTitle}</legend>
                     <p className="mt-1 text-sm leading-relaxed text-text-muted">{w.methodHint}</p>
