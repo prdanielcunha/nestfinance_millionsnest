@@ -11,6 +11,7 @@ import {
   parseUniversalTextIntent,
   type UniversalInputDirection,
   type UniversalInputPaymentMethod,
+  type UniversalTextIntent,
 } from '@/shared/finance/universalInputIntent';
 import { formatReviewMoney } from '../transactions/transactionReviewModel';
 import { RecordedVoiceCapture } from './RecordedVoiceCapture';
@@ -174,24 +175,32 @@ function getRecognitionConstructor(): RecognitionConstructor | null {
   return candidate.SpeechRecognition || candidate.webkitSpeechRecognition || null;
 }
 
-function localDraftKey(organizationId: string, financeEntityId: string) {
-  return `nestfinance_universal_text_v1:${organizationId}:${financeEntityId}`;
+function localDraftKey(uid: string, organizationId: string, financeEntityId: string) {
+  return `nestfinance_universal_text_v2:${JSON.stringify([uid,organizationId,financeEntityId])}`;
 }
 
 export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: string }) {
-  const navigate = useNavigate();
-  const { accessState } = useAuth();
+  const { accessState, user } = useAuth();
   const { activeFinanceEntityId } = useFinanceEntity();
+  const organizationId = accessState.organizationId || accessState.organization?.id || '';
+  if(!user?.uid||accessState.status!=='granted'||!organizationId||!activeFinanceEntityId)return null;
+  return <ScopedQuickTextEntry key={JSON.stringify([user.uid,organizationId,activeFinanceEntityId])}
+    uid={user.uid} organizationId={organizationId} activeFinanceEntityId={activeFinanceEntityId} initialText={initialText}/>;
+}
+function ScopedQuickTextEntry({initialText,uid,organizationId,activeFinanceEntityId}:{
+ key?:string;initialText:string;uid:string;organizationId:string;activeFinanceEntityId:string;
+}){
+  const navigate = useNavigate();
   const { language } = useLanguage();
   const online = useOnlineStatus();
   const copy = COPY[language];
-  const organizationId = accessState.organizationId || accessState.organization?.id || '';
-  const storageKey = organizationId && activeFinanceEntityId
-    ? localDraftKey(organizationId, activeFinanceEntityId)
-    : null;
+  const storageKey=localDraftKey(uid,organizationId,activeFinanceEntityId);
 
   const [text, setText] = useState(initialText);
   const [interpreted, setInterpreted] = useState(false);
+  const [clarification,setClarification]=useState<UniversalTextIntent['clarification']>();
+  const active=useRef(true);
+  const submitting=useRef(false);
   const [direction, setDirection] = useState<UniversalInputDirection>(null);
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [occurredAt, setOccurredAt] = useState<string | null>(null);
@@ -225,31 +234,39 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialText]);
 
-  useEffect(() => () => recognitionRef.current?.stop?.(), []);
+  useEffect(() => {
+    active.current=true;
+    return () => {
+      active.current=false;
+      const recognition=recognitionRef.current;
+      if(recognition){recognition.onresult=null;recognition.onerror=null;recognition.onend=null;try{recognition.stop();}catch{}}
+    };
+  }, []);
 
   const interpret = (nextText = text) => {
     const result = parseUniversalTextIntent(nextText);
+    if(!active.current||submitting.current)return;
+    setClarification(result.clarification);
     setDirection(result.direction);
     setAmountCents(result.amountCents);
     setOccurredAt(result.occurredAt);
     setPaymentMethod(result.paymentMethod);
     setInterpreted(true);
-    setCorrecting(false);
+    setCorrecting(Boolean(result.clarification && !['scheduled','multiple','operation'].includes(result.clarification)));
     setCreateError(false);
     setSavedOffline(false);
-    attemptRef.current = null;
   };
 
   const Recognition = getRecognitionConstructor();
   const startSpeech = () => {
-    if (!Recognition || listening) return;
+    if (!Recognition || listening || submitting.current) return;
     const recognition = new Recognition();
     recognition.lang = language === 'PT' ? 'pt-BR' : language === 'EN' ? 'en-US' : 'es-ES';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event: any) => {
       const transcript = String(event?.results?.[0]?.[0]?.transcript || '').trim();
-      if (!transcript) return;
+      if (!transcript || !active.current || submitting.current) return;
       setText(transcript);
       interpret(transcript);
     };
@@ -263,7 +280,10 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
     recognition.start();
   };
 
-  const ready = Boolean(direction && direction !== 'transfer' && amountCents && amountCents > 0 && occurredAt);
+  const blocked=clarification==='scheduled'||clarification==='multiple'||clarification==='operation';
+  const today=new Date();const localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const ready = Boolean(interpreted&&!blocked&&direction && direction !== 'transfer' && amountCents && Number.isSafeInteger(amountCents)&&amountCents > 0&&amountCents<=10_000_000_000 && occurredAt&&occurredAt<=localToday);
+  const clarificationText=blocked?(language==='PT'?'Descreva somente uma operação que já aconteceu. Se for um pagamento agendado, pendente ou cancelado, não confirme como realizado.':language==='EN'?'Describe only one completed transaction. Do not confirm scheduled, pending or cancelled payments as completed.':'Describe solo una operación realizada. No confirmes pagos programados, pendientes o cancelados como realizados.'):copy.incomplete;
 
   const amountLabel = amountCents
     ? formatReviewMoney(amountCents, language, 'BRL')
@@ -296,7 +316,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
       !occurredAt ||
       !organizationId ||
       !activeFinanceEntityId ||
-      creating ||
+      creating || submitting.current || !active.current ||
       !online
     ) return;
 
@@ -318,6 +338,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
       };
     }
 
+    submitting.current=true;
     setCreating(true);
     setCreateError(false);
     try {
@@ -328,14 +349,15 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
         attemptRef.current.key,
         `req_${crypto.randomUUID().replaceAll('-', '')}`,
       );
-      if (storageKey) localStorage.removeItem(storageKey);
+      if(!active.current)return;
+      try { localStorage.removeItem(storageKey); } catch { /* draft was already created */ }
       attemptRef.current = null;
       navigate(APP_ROUTES.transactionEdit.replace(':transactionId', result.transactionId));
     } catch {
-      setCreateError(true);
-      saveLocal();
+      if(active.current)setCreateError(true);
     } finally {
-      setCreating(false);
+      submitting.current=false;
+      if(active.current)setCreating(false);
     }
   };
 
@@ -348,9 +370,12 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
       <textarea
         id="universal-quick-text"
         value={text}
+        disabled={creating}
         onChange={(event) => {
           setText(event.target.value);
           setInterpreted(false);
+          setCorrecting(false);
+          setClarification(undefined);
           setCreateError(false);
           setSavedOffline(false);
         }}
@@ -362,17 +387,18 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
 
       <RecordedVoiceCapture
         onTranscript={(transcript) => {
+          if(!active.current||submitting.current)return;
           setText(transcript);
           interpret(transcript);
         }}
       />
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Button variant="secondary" disabled={!text.trim()} onClick={() => interpret()}>
+        <Button variant="secondary" disabled={!text.trim()||creating} onClick={() => interpret()}>
           {copy.interpret}
         </Button>
         {Recognition ? (
-          <Button variant="secondary" disabled={listening} onClick={startSpeech}>
+          <Button variant="secondary" disabled={listening||creating} onClick={startSpeech}>
             {listening ? copy.listening : copy.speak}
           </Button>
         ) : (
@@ -385,16 +411,16 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
           <p className="nf-helper-text font-semibold uppercase tracking-[0.1em] text-text-muted">{copy.understood}</p>
           <p className="mt-2 text-lg font-semibold leading-relaxed text-text-primary">{sentence}</p>
           <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            {direction === 'transfer' ? copy.transferNeedsAccounts : copy.noEffect}
+            {blocked ? clarificationText : direction === 'transfer' ? copy.transferNeedsAccounts : !ready ? copy.incomplete : copy.noEffect}
           </p>
-          <Button className="mt-4" variant="ghost" onClick={() => setCorrecting((value) => !value)}>
+          <Button className="mt-4" variant="ghost" disabled={blocked||creating} onClick={() => setCorrecting((value) => !value)}>
             {correcting ? copy.closeCorrection : copy.wrong}
           </Button>
         </div>
       ) : null}
 
-      {correcting ? (
-        <div className="mt-4 grid gap-4 rounded-2xl border border-border-subtle bg-surface-secondary/40 p-4 sm:grid-cols-2">
+      {correcting && !blocked ? (
+        <fieldset disabled={creating} className="mt-4 grid gap-4 rounded-2xl border border-border-subtle bg-surface-secondary/40 p-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <RecordedVoiceCapture
               mode="correction"
@@ -410,7 +436,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
               value={direction || ''}
               onChange={(event) => {
                 setDirection((event.target.value || null) as UniversalInputDirection);
-                attemptRef.current = null;
+                // The payload fingerprint selects a new key only when the material changes.
               }}
               className="mt-2 min-h-14 w-full rounded-xl border border-border-subtle bg-surface-base px-4 text-base text-text-primary"
             >
@@ -426,8 +452,10 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
               inputMode="decimal"
               value={amountCents ? (amountCents / 100).toFixed(2) : ''}
               onChange={(event) => {
-                const numeric = Number(event.target.value.replace(',', '.'));
-                setAmountCents(Number.isFinite(numeric) && numeric > 0 ? Math.round(numeric * 100) : null);
+                const raw=event.target.value.trim().replace(',','.');
+                const [whole,fraction='']=raw.split('.');
+                const numeric=/^\d+(?:\.\d{1,2})?$/.test(raw)?Number(whole)*100+Number(fraction.padEnd(2,'0')):NaN;
+                setAmountCents(Number.isSafeInteger(numeric)&&numeric>0&&numeric<=10_000_000_000?numeric:null);
                 attemptRef.current = null;
               }}
               className="mt-2 min-h-14 w-full rounded-xl border border-border-subtle bg-surface-base px-4 text-base text-text-primary"
@@ -437,6 +465,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
             <span className="nf-helper-text font-semibold text-text-muted">{copy.date}</span>
             <input
               type="date"
+              max={localToday}
               value={occurredAt || ''}
               onChange={(event) => {
                 setOccurredAt(event.target.value || null);
@@ -461,7 +490,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
               ))}
             </select>
           </label>
-        </div>
+        </fieldset>
       ) : null}
 
       {!online ? (
@@ -474,8 +503,8 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
       {interpreted ? (
         <div className="mt-5">
           {online ? (
-            direction === 'transfer' ? (
-              <Button size="lg" fullWidth onClick={() => navigate(APP_ROUTES.transactionCreate + '?type=transfer')}>
+            direction === 'transfer' && !blocked ? (
+              <Button size="lg" fullWidth onClick={() => navigate(APP_ROUTES.transactionCreate + '?direction=transfer')}>
                 {copy.transfer}
               </Button>
             ) : (
