@@ -115,10 +115,12 @@ function parseAmountCents(text:string):number|null{
 }
 
 export function parseUniversalTextIntent(rawText: string, now = new Date()): UniversalTextIntent {
-  const sourceText = rawText.trim().slice(0, 1000);
+  const trimmed = rawText.trim();
+  const sourceText = trimmed.slice(0, 1000);
+  if(trimmed.length>1000)return {direction:null,amountCents:null,occurredAt:null,paymentMethod:null,confidence:'low',sourceText,clarification:'multiple'};
   const text = normalize(sourceText);
 
-  const transfer = /\b(transferi|transferencia|transferir|transfer|transferred|transferencia|traspase)\b/.test(text);
+  const transfer = /\b(transferi|transferir|transferred|traspase)\b/.test(text) || /^(?:transferencia|transfer)\b/.test(text);
   const income = /\b(recebi|recebimento|entrada|entrou|dizimo|oferta|doacao|income|received|deposit received|ingreso|recibi|ofrenda|diezmo|donacion)\b/.test(text);
   const expense = /\b(paguei|pagamento|comprei|compra|despesa|saida|gastei|paid|payment|purchase|expense|spent|pague|gasto|compra|salida)\b/.test(text);
 
@@ -151,7 +153,7 @@ export function parseUniversalTextIntent(rawText: string, now = new Date()): Uni
     direction=null;clarification='operation';
   }else if([transfer,income,expense].filter(Boolean).length>1||methods>1){
     direction=null;clarification='multiple';
-  }else if(/\b(cerca de|aproximadamente|mais ou menos|uns|umas|e pouco|about|around|approximately|aproximado)\b/.test(text)){
+  }else if(/\b(cerca de|aproximadamente|mais ou menos|uns|umas|e pouco|about|around|approximately|aproximado|parcelas?|installments?|cuotas?|unidades?|vezes)\b/.test(text)){
     amountCents=null;clarification='amount';
   }else if(!amountCents)clarification='amount';
   else if(!direction)clarification='operation';
