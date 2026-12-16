@@ -160,6 +160,7 @@ export const GATEWAY_CONTRACTS = [
   { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-support-draft', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage-scope', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage-history', exposure: 'gateway' },
   { method: 'GET', gateway: '/api/system-gateway', operation: 'release', exposure: 'rewrite', url: '/api/system/release' },
 ];
 

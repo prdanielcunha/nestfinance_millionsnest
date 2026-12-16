@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { connectUsageScope, connectUsageSnapshot } from '../server/vercel-handlers/system/connectUsage.js';
+import { connectUsageScope, connectUsageSnapshot, connectUsageHistory } from '../server/vercel-handlers/system/connectUsage.js';
 import release from '../server/vercel-handlers/system/release.js';
 import connectSupportDraft from '../server/vercel-handlers/system/connectSupportDraft.js';
 
@@ -20,6 +20,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return connectUsageScope(req,res);
     case 'connect-usage':
       return connectUsageSnapshot(req,res);
+    case 'connect-usage-history':
+      return connectUsageHistory(req,res);
     case 'release':
       return release(req, res);
     default:

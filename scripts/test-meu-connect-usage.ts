@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createNestFinanceUsageHandler } from '../server/vercel-handlers/system/connectUsage.js';
-import { readMeuConnectUsage } from '../src/services/meuConnectUsage.js';
+import {loadConnectUsageHistory} from '../src/vendor/connect-usage/core/client/connectUsageHistory';
+import { readMeuConnectUsage,createMeuConnectGateway } from '../src/services/meuConnectUsage.js';
 
 const manifest=JSON.parse(readFileSync('src/vendor/connect-usage/source-lock.json','utf8'));
 assert.equal(manifest.repository,'prdanielcunha/millionsnest-connect');
@@ -47,3 +48,27 @@ assert.equal(result.view.meters.length,6);assert.equal(result.view.meters[0].ava
 await assert.rejects(()=>readMeuConnectUsage({...input,fetchFn:async(url)=>Response.json(String(url).includes('-scope')?{success:true,selection,scope,validUntilMs}:{success:true,snapshot:{...snapshot,scope:{...scope,walletId:'foreign'}}})},new AbortController().signal,()=>now));
 const abort=new AbortController();abort.abort();await assert.rejects(()=>readMeuConnectUsage(input,abort.signal,()=>now));
 console.log('Meu Connect: verified shared source, default-off, organization-only relay, scope binding, report meter, stale/foreign rejection passed.');
+
+const page={selection,cursor:null,limit:5};
+const history={schemaVersion:1,scope,asOfMs:now-100,validUntilMs,kind:'credit_lots',rows:[],nextCursor:null};
+let historyCalls=0;
+const historyProxy=createNestFinanceUsageHandler('history',async(url,init)=>{
+ historyCalls++;assert.equal(url,'https://www.millionsnest.com/api/ecosystem/connect/usage-history');
+ assert.deepEqual(JSON.parse(String(init?.body)),page);return Response.json({success:true,history});
+},()=>enabled);
+async function historyRequest(body:unknown){
+ let status=0;const res={setHeader(){},status(n:number){status=n;return res;},json(v:unknown){return v;}};
+ await historyProxy({method:'POST',headers:{authorization:'Bearer synthetic-token'},body} as any,res as any);return status;
+}
+enabled=false;assert.equal(await historyRequest(page),404);
+enabled=true;assert.equal(await historyRequest({...page,selection:{...selection,appId:'musicscale'}}),400);
+assert.equal(await historyRequest({...page,limit:21}),400);assert.equal(historyCalls,0);
+assert.equal(await historyRequest(page),200);assert.equal(historyCalls,1);
+const historyBrowser=createMeuConnectGateway(async(url,init)=>{
+ assert.equal(new Headers(init?.headers).get('X-Connect-User-Authorization'),'Bearer synthetic-token');
+ if(String(url).endsWith('-scope'))return Response.json({success:true,selection,scope,validUntilMs});
+ assert.equal(url,'/api/system-gateway?operation=connect-usage-history');assert.deepEqual(JSON.parse(String(init?.body)),page);
+ return Response.json({success:true,history});
+});
+assert.deepEqual(await loadConnectUsageHistory({selection:{appId:'nestfinance',holder:{kind:'organization',ref:organizationId}},getIdToken:input.getIdToken,fetchFn:historyBrowser,cursor:null},new AbortController().signal,()=>now),history);
+console.log('NestFinance shared history host: default off, scope restriction, route and pagination passed.');
