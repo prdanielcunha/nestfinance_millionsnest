@@ -1,3 +1,4 @@
+import { parseCountAssistPreview, type AssistPreview } from './countAssistPreviewModel';
 import { getAuth } from 'firebase/auth';
 import { FINANCE_GATEWAY_PATH } from '../config/api';
 import type { CountEntryDraft } from '../../shared/finance/count.js';
@@ -68,6 +69,7 @@ export type CountV3ProposalPreview = {
 export type CountV3ApiError = Error & { status?: number; code?: string };
 
 const MUTATIONS = new Set(['count-verifications-create', 'count-verifications-join', 'count-verifications-submit', 'count-verifications-refresh-invite']);
+export const COUNT_ASSIST_UI_ENABLED = import.meta.env.VITE_NESTFINANCE_COUNT_ASSIST_PREVIEW_ENABLED === 'true';
 export const COUNT_V3_UI_ENABLED = import.meta.env.VITE_NESTFINANCE_COUNT_V3_ENABLED === 'true';
 
 function token(prefix: string) {
@@ -81,18 +83,24 @@ async function call<T>(
   organizationId: string,
   operation: string,
   body: Record<string, unknown>,
+  signal?: AbortSignal,
 ): Promise<T> {
   const auth = getAuth();
-  if (!auth.currentUser) throw new Error('UNAUTHORIZED');
+  const user = auth.currentUser;
+  if (!user) throw new Error('UNAUTHORIZED');
+  const idToken = await user.getIdToken();
+  if (signal?.aborted || auth.currentUser?.uid !== user.uid) throw new Error('COUNT_SCOPE_CHANGED');
   const response = await fetch(`${FINANCE_GATEWAY_PATH}?operation=${encodeURIComponent(operation)}`, {
     method: 'POST',
     headers: {
-      Authorization: 'Bearer ' + await auth.currentUser.getIdToken(),
+      Authorization: 'Bearer ' + idToken,
       'Content-Type': 'application/json',
       'x-organization-id': organizationId,
     },
     body: JSON.stringify(body),
     cache: 'no-store',
+    signal,
+    redirect: 'error',
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
@@ -101,7 +109,9 @@ async function call<T>(
     error.code = problem.error;
     throw error;
   }
-  return response.json() as Promise<T>;
+  const result = await response.json() as T;
+  if (signal?.aborted || auth.currentUser?.uid !== user.uid) throw new Error('COUNT_SCOPE_CHANGED');
+  return result;
 }
 
 function withMutationIds<T extends Record<string, unknown>>(body: T, idempotencyKey?: string) {
@@ -109,6 +119,10 @@ function withMutationIds<T extends Record<string, unknown>>(body: T, idempotency
 }
 
 export const countV3Service = {
+  assistPreview: async (org:string,entity:string,input:{countSessionId:string;expectedVersion:number;text:string;locale:'pt-BR'|'en'|'es'},signal:AbortSignal):Promise<AssistPreview> => {
+    const result=await call<unknown>(org,'count-verifications-assist-preview',{financeEntityId:entity,...input},signal);
+    return parseCountAssistPreview(result,input.countSessionId,input.expectedVersion);
+  },
   list: (org: string, entity: string) =>
     call<{items: CountV3Session[]}>(org, 'count-verifications-list', { financeEntityId: entity }),
   detail: (org: string, entity: string, id: string) =>
