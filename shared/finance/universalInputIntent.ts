@@ -72,7 +72,7 @@ function numericCents(raw:string):number|null{
   const s=raw.trim();
   let normalized=s;
   if(/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(s))normalized=s.replace(/\./g,'').replace(',','.');
-  else if(/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(s))normalized=s.replace(/,/g,'');
+  else if(/^\d{1,3}(?:,\d{3}){2,}(?:\.\d{1,2})?$/.test(s)||/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(s))normalized=s.replace(/,/g,'');
   else if(/^\d+(?:[.,]\d{1,2})?$/.test(s))normalized=s.replace(',','.');
   else return null;
   const [whole,fraction='']=normalized.split('.');
@@ -155,8 +155,8 @@ export function parseUniversalTextIntent(rawText: string, now = new Date()): Uni
     direction=null;clarification='multiple';
   }else if(/\b(cerca de|aproximadamente|mais ou menos|uns|umas|e pouco|about|around|approximately|aproximado|parcelas?|installments?|cuotas?|unidades?|vezes)\b/.test(text)){
     amountCents=null;clarification='amount';
-  }else if(!amountCents)clarification='amount';
-  else if(!direction)clarification='operation';
+  }else if(!direction)clarification='operation';
+  else if(!amountCents)clarification='amount';
   else if(!occurredAt)clarification='date';
   const recognized = [direction, amountCents, occurredAt].filter(Boolean).length;
   const confidence = clarification ? 'low' : recognized === 3 ? 'high' : recognized >= 2 ? 'medium' : 'low';
