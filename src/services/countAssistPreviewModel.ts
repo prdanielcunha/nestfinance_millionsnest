@@ -28,7 +28,7 @@ export function parseCountAssistPreview(raw:unknown,sessionId:string,version:num
        typeof v.amountCents!=='number'||!Number.isSafeInteger(v.amountCents)||v.amountCents<0||v.amountCents>10_000_000_000||
        !Array.isArray(v.uncertainFields)||v.uncertainFields.length!==0)
       throw Error('COUNT_ASSIST_INVALID_RESPONSE');
-    return {purpose:v.purpose,receiptMethod:v.receiptMethod,amountCents:v.amountCents,uncertainFields:[]};
+    return {purpose:v.purpose,receiptMethod:v.receiptMethod as 'cash'|'pix'|null,amountCents:v.amountCents,uncertainFields:[]};
   });
   if(new Set(lines.map(l=>l.purpose)).size!==2)throw Error('COUNT_ASSIST_INVALID_RESPONSE');
   const review=prepareCountAssistReview({lines});
