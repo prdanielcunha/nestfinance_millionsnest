@@ -3,7 +3,8 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { useLanguage } from '@/src/contexts/LanguageContext';
 import { firebaseAuth } from '@/src/lib/firebase';
 import { createMeuConnectReadGuard } from '@/src/services/meuConnectReadGuard';
-import { readMeuConnectUsage } from '@/src/services/meuConnectUsage';
+import { readMeuConnectUsage,createMeuConnectGateway } from '@/src/services/meuConnectUsage';
+import { MyConnectHistoryCard } from '@/src/vendor/connect-usage/features/commercial/MyConnectHistoryCard';
 import { MyConnectUsageCard } from '@/src/vendor/connect-usage/features/commercial/MyConnectUsageCard';
 import type { SelectedUsage } from '@/src/vendor/connect-usage/core/client/loadSelectedConnectUsage';
 import type { LanguageCode } from '@/src/vendor/connect-usage/types';
@@ -43,6 +44,7 @@ function ScopedPanel({uid,organizationId,language}:{key?:string;uid:string;organ
   window.addEventListener('focus',expire);document.addEventListener('visibilitychange',expire);
   return()=>{window.clearTimeout(timer);window.removeEventListener('focus',expire);document.removeEventListener('visibilitychange',expire);};
  },[result,uid]);
+ const historyToken=async()=>{const user=firebaseAuth.currentUser;if(!user||user.uid!==uid||!current.current)throw Error('USAGE_SCOPE_CHANGED');const token=await user.getIdToken();if(firebaseAuth.currentUser?.uid!==uid||!current.current)throw Error('USAGE_SCOPE_CHANGED');return token;};
  const valid=result&&Date.now()<result.validUntilMs&&firebaseAuth.currentUser?.uid===uid?result:null;
- return <div className="mt-5 space-y-2"><MyConnectUsageCard language={language} view={valid?.view??{kind:'unavailable'}} loading={loading} onRefresh={()=>void refresh()}/><p className="max-w-xl text-sm leading-relaxed text-text-muted">{copy[language]}</p></div>;
+ return <div className="mt-5 space-y-2"><MyConnectUsageCard language={language} view={valid?.view??{kind:'unavailable'}} loading={loading} onRefresh={()=>void refresh()}/><MyConnectHistoryCard enabled={import.meta.env.VITE_NESTFINANCE_CONNECT_USAGE_HISTORY_READ_ENABLED==='true'} sessionKey={JSON.stringify([uid,organizationId])} selection={{appId:'nestfinance',holder:{kind:'organization',ref:organizationId}}} getIdToken={historyToken} fetchFn={createMeuConnectGateway()} language={language}/><p className="max-w-xl text-sm leading-relaxed text-text-muted">{copy[language]}</p></div>;
 }
