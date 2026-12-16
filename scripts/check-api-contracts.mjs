@@ -79,6 +79,7 @@ export const GATEWAY_CONTRACTS = [
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-create', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-join', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-refresh-invite', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-assist-preview', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-submit', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-reopen', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'count-verifications-treasury-preview', exposure: 'gateway' },
@@ -121,6 +122,9 @@ export const GATEWAY_CONTRACTS = [
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'universal-evidence-list', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'connect-pending-documents', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'connect-entities', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/finance-gateway', operation: 'connect-certified-balance', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/finance-gateway', operation: 'connect-count-assist-preview', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/finance-gateway', operation: 'connect-count-sessions', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'universal-evidence-detail', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'universal-evidence-preview', exposure: 'gateway' },
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'universal-evidence-pdf-inspect', exposure: 'gateway' },
@@ -156,6 +160,9 @@ export const GATEWAY_CONTRACTS = [
   { method: 'POST', gateway: '/api/finance-gateway', operation: 'accountant-package-export', exposure: 'gateway' },
 
   { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-support-draft', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage-scope', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage', exposure: 'gateway' },
+  { method: 'POST', gateway: '/api/system-gateway', operation: 'connect-usage-history', exposure: 'gateway' },
   { method: 'GET', gateway: '/api/system-gateway', operation: 'release', exposure: 'rewrite', url: '/api/system/release' },
 ];
 

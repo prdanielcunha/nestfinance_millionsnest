@@ -14,6 +14,11 @@ on:
       - server/vercel-handlers/finance/universalEvidenceList.ts
       - server/vercel-handlers/finance/connectReadContext.ts
       - server/vercel-handlers/finance/connectEntities.ts
+      - server/vercel-handlers/finance/connectCertifiedBalance.ts
+      - server/vercel-handlers/finance/connectCountAssistPreview.ts
+      - scripts/test-connect-count-assist-preview.ts
+      - server/vercel-handlers/finance/certifiedTodayBalance.ts
+      - scripts/test-connect-certified-balance.ts
       - server/vercel-handlers/finance/entitiesAccessible.ts
       - scripts/test-connect-read-entry.ts
       - scripts/test-connect-pending-documents.ts
@@ -43,6 +48,9 @@ jobs:
         if: contains(github.event.pull_request.title, '[connect-summary-api-only]')
       - run: node --import tsx scripts/test-connect-pending-documents.ts
       - run: node --import tsx scripts/test-connect-read-entry.ts
+      - run: node --import tsx scripts/test-connect-certified-balance.ts
+      - run: node --import tsx scripts/test-connect-count-assist-preview.ts
+      - run: node --import tsx scripts/test-count-assist-preview.ts
       - run: node --import tsx scripts/test-finance-request-context.ts
       - run: node --import tsx scripts/test-handoff-token-binding.ts
       - run: node --import tsx scripts/test-universal-evidence-inbox-i2a.ts

@@ -284,6 +284,12 @@ function lineDirection(line: ReconciliationLineMatchPreview, copy: Copy) {
     : { label: copy.directionOut, icon: ArrowUpRight, className: 'text-semantic-warning' };
 }
 
+const MATCH_GUIDANCE = {
+  PT: { pix: 'Mesmo código Pix', multiple: 'Mais de um lançamento pode corresponder. Compare a data, a descrição e o comprovante antes de confirmar.' },
+  EN: { pix: 'Same Pix transaction ID', multiple: 'More than one entry could match. Check the date, description and receipt before confirming.' },
+  ES: { pix: 'Mismo código Pix', multiple: 'Hay más de un movimiento posible. Compara la fecha, la descripción y el comprobante antes de confirmar.' },
+} as const;
+
 export function ReconciliationMatchPreviewPanel({
   organizationId,
   financeEntityId,
@@ -533,6 +539,9 @@ export function ReconciliationMatchPreviewPanel({
                     </span>
                   </div>
 
+                  {line.state === 'multiple_candidates' ? (
+                    <p className="mt-3 text-sm leading-relaxed text-text-secondary">{MATCH_GUIDANCE[language].multiple}</p>
+                  ) : null}
                   {line.candidates.length > 0 ? (
                     <div className="mt-4 space-y-2 border-t border-border-subtle pt-3">
                       {line.candidates.map((candidate) => (
@@ -551,6 +560,11 @@ export function ReconciliationMatchPreviewPanel({
                                 {formatDate(candidate.occurredAt, language)} · {formatMoney(candidate.amountCents, language)}
                               </p>
                               <div className="mt-2 flex flex-wrap gap-1.5">
+                                {candidate.evidence.pixId === 'exact' ? (
+                                  <span className="rounded-full bg-accent-primary/10 px-2 py-1 text-xs font-semibold text-accent-primary">
+                                    {MATCH_GUIDANCE[language].pix}
+                                  </span>
+                                ) : null}
                                 <span className="rounded-full bg-semantic-success/10 px-2 py-1 text-[10px] font-medium text-semantic-success">{copy.amountExact}</span>
                                 <span className="rounded-full bg-semantic-success/10 px-2 py-1 text-[10px] font-medium text-semantic-success">{copy.accountExact}</span>
                                 <span className="rounded-full bg-semantic-success/10 px-2 py-1 text-[10px] font-medium text-semantic-success">{copy.directionCompatible}</span>

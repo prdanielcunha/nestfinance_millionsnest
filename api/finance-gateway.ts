@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import connectCountAssistPreview, {connectCountSessions} from '../server/vercel-handlers/finance/connectCountAssistPreview.js';
+import connectCertifiedBalance from '../server/vercel-handlers/finance/connectCertifiedBalance.js';
 import connectEntities from '../server/vercel-handlers/finance/connectEntities.js';
 
 import connectPendingDocuments from '../server/vercel-handlers/finance/connectPendingDocuments.js';
@@ -64,6 +66,7 @@ import countSessionsList from '../server/vercel-handlers/finance/countSessionsLi
 import countVerificationsCreate from '../server/vercel-handlers/finance/countVerificationsCreate.js';
 import countVerificationsJoin from '../server/vercel-handlers/finance/countVerificationsJoin.js';
 import countVerificationsRefreshInvite from '../server/vercel-handlers/finance/countVerificationsRefreshInvite.js';
+import countVerificationsAssistPreview from '../server/vercel-handlers/finance/countVerificationsAssistPreview.js';
 import countVerificationsSubmit from '../server/vercel-handlers/finance/countVerificationsSubmit.js';
 import countVerificationsReopen from '../server/vercel-handlers/finance/countVerificationsReopen.js';
 import countVerificationsTreasuryPreview from '../server/vercel-handlers/finance/countVerificationsTreasuryPreview.js';
@@ -188,6 +191,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     case 'entities-detail': return entitiesDetail(req, res);
     case 'entities-list': return entitiesList(req, res);
     case 'entities-accessible': return entitiesAccessible(req, res);
+    case 'connect-count-sessions': return connectCountSessions(req, res);
+    case 'connect-count-assist-preview': return connectCountAssistPreview(req, res);
+    case 'connect-certified-balance': return connectCertifiedBalance(req, res);
     case 'connect-entities': return connectEntities(req, res);
     case 'ecosystem-overview': return ecosystemOverview(req, res);
     case 'finance-hub-read-model': return financeHubReadModel(req, res);
@@ -225,6 +231,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     case 'count-verifications-create': return countVerificationsCreate(req, res);
     case 'count-verifications-join': return countVerificationsJoin(req, res);
     case 'count-verifications-refresh-invite': return countVerificationsRefreshInvite(req, res);
+    case 'count-verifications-assist-preview': return countVerificationsAssistPreview(req, res);
     case 'count-verifications-submit': return countVerificationsSubmit(req, res);
     case 'count-verifications-reopen': return countVerificationsReopen(req, res);
     case 'count-verifications-treasury-preview': return countVerificationsTreasuryPreview(req, res);

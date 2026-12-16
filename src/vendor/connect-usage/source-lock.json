@@ -1,0 +1,50 @@
+{
+  "repository": "prdanielcunha/millionsnest-connect",
+  "commit": "ca79c21225395728473c40be0b4a1b8b396e0a83",
+  "files": {
+    "src/vendor/connect-usage/core/client/connectUsageViewModel.ts": {
+      "upstream": "src/core/client/connectUsageViewModel.ts",
+      "gitBlobSha": "5d50251c30dfd6e7c3b44d65f726e947fd3fff1b"
+    },
+    "src/vendor/connect-usage/core/client/connectUsageController.ts": {
+      "upstream": "src/core/client/connectUsageController.ts",
+      "gitBlobSha": "5aa34fd620ab23852981a523fad3efbaea9ee465"
+    },
+    "src/vendor/connect-usage/core/client/connectUsageReadTransport.ts": {
+      "upstream": "src/core/client/connectUsageReadTransport.ts",
+      "gitBlobSha": "8cf06d755ec2b1cdf5a8892d549ba02fc8689a88"
+    },
+    "src/vendor/connect-usage/core/client/loadSelectedConnectUsage.ts": {
+      "upstream": "src/core/client/loadSelectedConnectUsage.ts",
+      "gitBlobSha": "512f246bb0e73ea76be55ee876066e884b1da211"
+    },
+    "src/vendor/connect-usage/core/runtime/connectUsageProxy.ts": {
+      "upstream": "src/core/runtime/connectUsageProxy.ts",
+      "gitBlobSha": "610cd84bc54ddb8f8b4a4b0af18b5fafbc970aa8"
+    },
+    "src/vendor/connect-usage/features/commercial/MyConnectUsageCard.tsx": {
+      "upstream": "src/features/commercial/MyConnectUsageCard.tsx",
+      "gitBlobSha": "7357cc1076e2f198bf0869a0b4f69d9083bdbdcb"
+    },
+    "src/vendor/connect-usage/core/client/connectUsageHistory.ts": {
+      "upstream": "src/core/client/connectUsageHistory.ts",
+      "gitBlobSha": "7a00a9c2f2844c67996ec0ee76041af052fdc28c"
+    },
+    "src/vendor/connect-usage/features/commercial/MyConnectHistoryCard.tsx": {
+      "upstream": "src/features/commercial/MyConnectHistoryCard.tsx",
+      "gitBlobSha": "75793fd4582dfc40846f96f20019801b9650f81e"
+    },
+    "src/vendor/connect-usage/core/client/connectUsageAlertView.ts": {
+      "upstream": "src/core/client/connectUsageAlertView.ts",
+      "gitBlobSha": "7f342556384acb62b19d8f1d1601b0003f8c1bd8"
+    },
+    "src/vendor/connect-usage/core/runtime/universalUsageAlertShadow.ts": {
+      "upstream": "src/core/runtime/universalUsageAlertShadow.ts",
+      "gitBlobSha": "18c075755d9e0983d9f41ed4b08810bb25c0f459"
+    },
+    "src/vendor/connect-usage/features/commercial/MyConnectUsageIndicators.tsx": {
+      "upstream": "src/features/commercial/MyConnectUsageIndicators.tsx",
+      "gitBlobSha": "3250d62902d85aa86dcc5ea36c559721ef053a9a"
+    }
+  }
+}

@@ -22,7 +22,7 @@ const HUMAN_COPY = {
   PT: {
     verified: 'Conferi este campo na imagem',
     suggested: 'Sugestão da leitura assistida',
-    uncertain: 'A leitura ficou incerta. Confira manualmente.',
+    uncertain: 'Confira este valor na foto.',
     unresolved: 'Sem sugestão segura. Confira manualmente.',
     verificationRequired: 'Confira os quatro valores sugeridos ou faça uma correção antes de salvar.',
     useValuesTitle: 'Levar estes valores para a contagem',
@@ -38,7 +38,7 @@ const HUMAN_COPY = {
   EN: {
     verified: 'I checked this field against the image',
     suggested: 'Assisted-reading suggestion',
-    uncertain: 'The reading is uncertain. Check it manually.',
+    uncertain: 'Check this amount in the photo.',
     unresolved: 'No safe suggestion. Check it manually.',
     verificationRequired: 'Check all four suggested values or correct them before saving.',
     useValuesTitle: 'Use these values in the count',
@@ -54,7 +54,7 @@ const HUMAN_COPY = {
   ES: {
     verified: 'Revisé este campo en la imagen',
     suggested: 'Sugerencia de lectura asistida',
-    uncertain: 'La lectura es incierta. Revísala manualmente.',
+    uncertain: 'Comprueba este importe en la foto.',
     unresolved: 'Sin sugerencia segura. Revísalo manualmente.',
     verificationRequired: 'Revisa los cuatro valores sugeridos o corrígelos antes de guardar.',
     useValuesTitle: 'Usar estos valores en el conteo',
@@ -242,9 +242,33 @@ function CountCaptureReviewContent() {
   const normalizedHeight = capture?.normalization?.normalizedHeight || 2810;
 
   return <div className="flex min-h-0 flex-1 flex-col bg-surface-base pb-24 md:pb-8"><FinanceEntityContextBar areaName={copy.reviewTitle} /><div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8"><div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-    <header className="flex items-start gap-3"><Button variant="ghost" className="!min-h-12 !w-12 !px-0" aria-label={copy.back} onClick={() => navigate(APP_ROUTES.countCapture)}><ArrowLeft className="h-5 w-5" /></Button><div className="pt-1"><h1 className="text-2xl font-semibold text-text-primary">{reviewTitle}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-muted">{reviewSubtitle}</p></div></header>
+    <header className="flex items-start gap-3"><Button variant="ghost" className="!min-h-12 !w-12 !px-0" aria-label={copy.back} onClick={() => navigate(APP_ROUTES.countCapture)}><ArrowLeft className="h-5 w-5" /></Button><div className="pt-1"><h1 className="text-2xl font-semibold text-text-primary">{reviewTitle}</h1>
+      {capture?.serviceLabel && !capture.materialHidden ? (
+        <p className="mt-1 text-sm font-semibold text-text-secondary">{capture.serviceLabel}</p>
+      ) : null}
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-muted">{reviewSubtitle}</p></div></header>
     {loading ? <Surface variant="elevated" radius="xl" className="h-72 animate-pulse" /> : error || !capture ? <Surface variant="secondary" radius="xl" role="alert" className="border-semantic-danger/20 bg-semantic-danger/10 p-5 text-sm text-text-primary">{copy.safeError}</Surface> : capture.status === 'duplicate' ? <Surface variant="elevated" radius="xl" className="p-6 text-center"><Files className="mx-auto h-8 w-8 text-accent-primary" /><h2 className="mt-4 text-lg font-semibold text-text-primary">{copy.duplicateTitle}</h2><p className="mt-2 text-sm text-text-muted">{copy.duplicateBody}</p>{capture.duplicateOfCaptureId ? <Button className="mt-5" onClick={() => navigate(APP_ROUTES.countCaptureReview.replace(':captureId', capture.duplicateOfCaptureId || ''))}>{copy.openOriginal}</Button> : null}</Surface> : capture.materialHidden ? <Surface variant="elevated" radius="xl" className="p-6 text-center"><EyeOff className="mx-auto h-8 w-8 text-accent-primary" /><h2 className="mt-4 text-lg font-semibold text-text-primary">{copy.hiddenTitle}</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-text-muted">{copy.hiddenBody}</p></Surface> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)]">
-      <Surface variant="elevated" radius="xl" className="overflow-hidden p-4 sm:p-5">{capture.normalizedUrl && inspectRegion && inspectKey ? <div className="mb-4"><div className="mb-2 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-text-primary">{copy.inspectRegionTitle}: {copy.fields[inspectKey]}</p><Button variant="ghost" onClick={() => setInspectKey(null)}>{copy.fullImage}</Button></div><EvidenceRegionCrop url={capture.normalizedUrl} region={inspectRegion} label={`${copy.inspectRegionTitle}: ${copy.fields[inspectKey]}`} width={normalizedWidth} height={normalizedHeight} /></div> : null}{capture.normalizedUrl ? <img src={capture.normalizedUrl} alt={copy.normalizedEvidence} className="max-h-[72vh] w-full rounded-xl bg-white object-contain" /> : null}{capture.originalUrl ? <a className="mt-3 inline-flex text-sm font-medium text-accent-primary underline-offset-4 hover:underline" href={capture.originalUrl} target="_blank" rel="noreferrer">{copy.originalEvidence}</a> : null}</Surface>
+      <Surface variant="elevated" radius="xl" className="overflow-hidden p-4 sm:p-5">
+        {capture.normalizedUrl && inspectRegion && inspectKey ? (
+          <div className="mb-4 hidden lg:block">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-text-primary">{copy.inspectRegionTitle}: {copy.fields[inspectKey]}</p>
+              <Button variant="ghost" onClick={() => setInspectKey(null)}>{copy.fullImage}</Button>
+            </div>
+            <EvidenceRegionCrop url={capture.normalizedUrl} region={inspectRegion} label={copy.fields[inspectKey]} width={normalizedWidth} height={normalizedHeight} />
+          </div>
+        ) : null}
+        {capture.normalizedUrl ? (
+          <>
+            <details className="lg:hidden">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-accent-primary">{copy.fullImage}</summary>
+              <img src={capture.normalizedUrl} alt={copy.normalizedEvidence} className="mt-2 max-h-[60vh] w-full rounded-xl bg-white object-contain" />
+            </details>
+            <img src={capture.normalizedUrl} alt={copy.normalizedEvidence} className="hidden max-h-[72vh] w-full rounded-xl bg-white object-contain lg:block" />
+          </>
+        ) : null}
+        {capture.originalUrl ? <a className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent-primary hover:underline lg:mt-3" href={capture.originalUrl} target="_blank" rel="noreferrer">{copy.originalEvidence}</a> : null}
+      </Surface>
       <Surface variant="elevated" radius="xl" className="p-5 sm:p-6">
         <CountCaptureExtractionPanel capture={capture} organizationId={organizationId} financeEntityId={activeFinanceEntityId || ''} language={language} canEdit={canEdit} onExtracted={load} />
         <div className="mt-5 flex flex-col gap-5">{COUNT_CAPTURE_FIELD_KEYS.map((key) => {
@@ -252,7 +276,15 @@ function CountCaptureReviewContent() {
           const candidate = capture.candidates?.find((field) => field.key === key);
           const hasRegion = Boolean(regionFor(key));
           const statusText = candidate?.state === 'recognized' ? humanCopy.suggested : candidate?.state === 'uncertain' ? humanCopy.uncertain : humanCopy.unresolved;
-          return <fieldset key={key} className="rounded-xl border border-border-subtle p-4"><legend className="px-1 text-sm font-semibold text-text-primary">{copy.fields[key]}</legend>{hasRegion ? <Button variant="ghost" className="mb-2" onClick={() => setInspectKey(key)}><Focus className="h-4 w-4" aria-hidden="true" />{copy.inspectField}</Button> : null}{capture.extraction ? <p className="mb-2 text-xs leading-relaxed text-text-muted">{statusText}</p> : null}<label className="mt-2 block"><span className="text-xs font-medium text-text-muted">{copy.amount}</span><input inputMode="decimal" value={row.amount} disabled={row.unreadable || !canEdit} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], amount: event.target.value, verified: false } })); saveAttemptRef.current = null; setSaved(false); }} className="mt-2 min-h-12 w-full rounded-xl border border-border-subtle bg-surface-base px-4 text-base tabular-nums text-text-primary outline-none focus:border-accent-primary disabled:opacity-50" /></label><label className="mt-3 flex min-h-12 items-center gap-3 text-sm text-text-secondary"><input type="checkbox" checked={row.unreadable} disabled={!canEdit} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], unreadable: event.target.checked, amount: event.target.checked ? '' : current[key].amount, verified: false } })); saveAttemptRef.current = null; setSaved(false); }} className="h-5 w-5" />{copy.unreadable}</label><label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-medium text-text-primary"><input type="checkbox" checked={row.verified} disabled={!canEdit || (!row.unreadable && inputToCents(row.amount) === null)} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], verified: event.target.checked } })); saveAttemptRef.current = null; setSaved(false); }} className="h-5 w-5" />{humanCopy.verified}</label>{!capture.extraction ? <p className="mt-2 text-xs leading-relaxed text-text-muted">{copy.unresolvedHint}</p> : null}</fieldset>;
+          return <fieldset key={key} className="rounded-xl border border-border-subtle p-4"><legend className="px-1 text-sm font-semibold text-text-primary">{copy.fields[key]}</legend>{hasRegion ? <Button variant="ghost" className="mb-2" aria-expanded={inspectKey === key} onClick={() => setInspectKey(inspectKey === key ? null : key)}><Focus className="h-4 w-4" aria-hidden="true" />{copy.inspectField}</Button> : null}
+          {inspectKey === key && inspectRegion && capture.normalizedUrl ? (
+            <div className="mb-3 lg:hidden">
+              <EvidenceRegionCrop url={capture.normalizedUrl} region={inspectRegion} label={copy.fields[key]} width={normalizedWidth} height={normalizedHeight} />
+            </div>
+          ) : null}
+          {capture.extraction ? (
+            <p className={`mb-2 text-sm leading-relaxed ${candidate?.state !== 'recognized' && !row.verified ? 'font-medium text-semantic-warning' : 'text-text-muted'}`}>{statusText}</p>
+          ) : null}<label className="mt-2 block"><span className="text-xs font-medium text-text-muted">{copy.amount}</span><input inputMode="decimal" value={row.amount} disabled={row.unreadable || !canEdit} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], amount: event.target.value, verified: false } })); saveAttemptRef.current = null; setSaved(false); }} className="mt-2 min-h-12 w-full rounded-xl border border-border-subtle bg-surface-base px-4 text-base tabular-nums text-text-primary outline-none focus:border-accent-primary disabled:opacity-50" /></label><label className="mt-3 flex min-h-12 items-center gap-3 text-sm text-text-secondary"><input type="checkbox" checked={row.unreadable} disabled={!canEdit} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], unreadable: event.target.checked, amount: event.target.checked ? '' : current[key].amount, verified: false } })); saveAttemptRef.current = null; setSaved(false); }} className="h-5 w-5" />{copy.unreadable}</label><label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-medium text-text-primary"><input type="checkbox" checked={row.verified} disabled={!canEdit || (!row.unreadable && inputToCents(row.amount) === null)} onChange={(event) => { setRows((current) => ({ ...current, [key]: { ...current[key], verified: event.target.checked } })); saveAttemptRef.current = null; setSaved(false); }} className="h-5 w-5" />{humanCopy.verified}</label>{!capture.extraction ? <p className="mt-2 text-xs leading-relaxed text-text-muted">{copy.unresolvedHint}</p> : null}</fieldset>;
         })}</div>
         {!preparedFields ? <p className="mt-4 text-sm text-semantic-warning">{capture.extraction ? humanCopy.verificationRequired : copy.allFieldsRequired}</p> : null}
         {saved ? <p className="mt-4 flex items-center gap-2 text-sm font-medium text-semantic-success"><CheckCircle2 className="h-4 w-4" />{copy.saved}</p> : null}

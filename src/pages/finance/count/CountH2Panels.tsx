@@ -67,6 +67,8 @@ const RESULT_COPY = {
     registeredAt: 'Registrado em',
     correct: 'Correto',
     recount: 'Contar novamente',
+    recountGuide: 'Comece uma nova contagem independente para conferir os valores.',
+    offsetDifference: 'O total é igual, mas alguns valores foram registrados em lugares diferentes. Confira os itens destacados.',
     help: 'Pedir ajuda',
     helpTitle: 'Como resolver sem adivinhar',
     helpBody: 'Não escolha um valor no escuro. Faça uma nova contagem independente; se a diferença continuar, confira as fotos/comprovantes e peça ao responsável financeiro para revisar a evidência.',
@@ -93,6 +95,8 @@ const RESULT_COPY = {
     registeredAt: 'Recorded at',
     correct: 'Correct',
     recount: 'Count again',
+    recountGuide: 'Start a new independent count to check the amounts.',
+    offsetDifference: 'The totals match, but some amounts were recorded in different places. Check the highlighted items.',
     help: 'Ask for help',
     helpTitle: 'Resolve it without guessing',
     helpBody: 'Do not choose a value blindly. Run another independent count; if the difference remains, review the photos/evidence and ask the finance owner to inspect it.',
@@ -119,6 +123,8 @@ const RESULT_COPY = {
     registeredAt: 'Registrado en',
     correct: 'Correcto',
     recount: 'Contar de nuevo',
+    recountGuide: 'Inicia un nuevo conteo independiente para revisar los importes.',
+    offsetDifference: 'El total coincide, pero algunos importes se registraron en lugares distintos. Revisa los elementos destacados.',
     help: 'Pedir ayuda',
     helpTitle: 'Cómo resolver sin adivinar',
     helpBody: 'No elijas un valor a ciegas. Haz un nuevo conteo independiente; si la diferencia continúa, revisa las fotos/comprobantes y pide al responsable financiero que revise la evidencia.',
@@ -492,7 +498,9 @@ export function CountResultPanel({
   const proposalCreated = Boolean(session.countProposal?.transactionIds?.length);
   const resultSentence = matched
     ? resultCopy.matchSentence(formatReviewMoney(session.countA?.totalCents || 0, language, 'BRL'))
-    : resultCopy.divergentSentence(formatReviewMoney(totalDifference, language, 'BRL'));
+    : session.comparison?.totalDeltaCents === 0
+      ? resultCopy.offsetDifference
+      : resultCopy.divergentSentence(formatReviewMoney(totalDifference, language, 'BRL'));
 
   const startRecount = async () => {
     if (!canEdit || starting || session.status !== 'divergent' || recountReason.trim().length < 10) return;
@@ -702,13 +710,19 @@ export function CountResultPanel({
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-text-primary sm:col-span-2">{resultCopy.recountReason}
-                <textarea value={recountReason} onChange={event => setRecountReason(event.target.value)} minLength={10} maxLength={500} disabled={starting}
-                  className="mt-2 min-h-24 w-full rounded-xl border border-border-subtle bg-surface-base p-3 text-base font-normal text-text-primary" />
-              </label>
-              <Button size="lg" fullWidth onClick={() => void startRecount()} disabled={starting || !canEdit || recountReason.trim().length < 10}>
-                {starting ? copy.startingRecount : resultCopy.recount}
-              </Button>
+              {canEdit ? (
+                <>
+                  <p className="text-sm leading-relaxed text-text-secondary sm:col-span-2">{resultCopy.recountGuide}</p>
+                  <label className="block text-sm font-semibold text-text-primary sm:col-span-2">
+                    {resultCopy.recountReason}
+                    <textarea value={recountReason} onChange={event => setRecountReason(event.target.value)} minLength={10} maxLength={500} disabled={starting}
+                      className="mt-2 min-h-24 w-full rounded-xl border border-border-subtle bg-surface-base p-3 text-base font-normal text-text-primary" />
+                  </label>
+                  <Button size="lg" fullWidth onClick={() => void startRecount()} disabled={starting || recountReason.trim().length < 10}>
+                    {starting ? copy.startingRecount : resultCopy.recount}
+                  </Button>
+                </>
+              ) : null}
               <Button variant="secondary" size="lg" fullWidth onClick={() => setShowHelp(true)}>
                 {resultCopy.help}
               </Button>

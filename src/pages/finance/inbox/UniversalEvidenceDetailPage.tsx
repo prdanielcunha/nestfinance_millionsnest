@@ -331,15 +331,12 @@ function EvidenceDetailContent() {
           <DocumentTransactionAnalysisCard
             evidence={evidence}
             canCreateDraft={canClassify}
-            onChanged={() => loadDetail(epochRef.current)}
-          />
-
-          {canManage ? <IntelligenceEnginePanel /> : null}
-
-          <UniversalEvidenceHumanReviewCard
-            evidence={evidence}
-            canClassify={canClassify}
-            canResolve={canResolve}
+            previewAction={canPreview ? {
+              label: previewLoading ? copy.previewLoading : copy.previewOriginal,
+              href: previewUrl ? '#evidence-original' : '',
+              open: () => void openPreview(),
+              loading: previewLoading,
+            } : undefined}
             onChanged={() => loadDetail(epochRef.current)}
           />
 
@@ -362,7 +359,7 @@ function EvidenceDetailContent() {
           ) : null}
 
           {previewUrl ? (
-            <Surface variant="elevated" radius="xl" className="overflow-hidden p-0">
+            <Surface id="evidence-original" variant="elevated" radius="xl" className="scroll-mt-6 overflow-hidden p-0">
               <div className="border-b border-border-subtle p-5 sm:p-6">
                 <h2 className="text-lg font-semibold text-text-primary">{copy.previewTitle}</h2>
                 <p className="mt-1 text-sm leading-relaxed text-text-muted">{copy.previewSubtitle}</p>
@@ -385,6 +382,15 @@ function EvidenceDetailContent() {
               </div>
             </Surface>
           ) : null}
+
+          {canManage ? <IntelligenceEnginePanel /> : null}
+
+          <UniversalEvidenceHumanReviewCard
+            evidence={evidence}
+            canClassify={canClassify}
+            canResolve={canResolve}
+            onChanged={() => loadDetail(epochRef.current)}
+          />
 
           <UniversalEvidencePdfReadinessCard evidence={evidence} />
 

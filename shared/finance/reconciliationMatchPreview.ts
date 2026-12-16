@@ -1,3 +1,4 @@
+import { extractPixEndToEndId } from './pixEndToEndId.js';
 import type {
   PreparedStatementLine,
   StatementLineDirection,
@@ -43,6 +44,7 @@ export type ReconciliationMatchEvidence = {
   direction: 'compatible';
   date: ReconciliationMatchDateRelation;
   dateDifferenceDays: number;
+  pixId?: 'exact';
 };
 
 export type ReconciliationMatchCandidate = {
@@ -193,6 +195,7 @@ function candidateFor(
   line: PreparedStatementLine,
   transaction: ReconciliationMatchableTransaction,
   accountId: string,
+  sourcePixId: string | null,
 ): ReconciliationMatchCandidate | null {
   const source = preparedLineValues(line);
   if (!source) return null;
@@ -202,6 +205,9 @@ function candidateFor(
 
   const direction = transactionDirection(transaction, accountId);
   if (!direction || direction !== source.direction) return null;
+
+  const transactionPixId = extractPixEndToEndId(transaction.description);
+  if (sourcePixId && transactionPixId && sourcePixId !== transactionPixId) return null;
 
   const transactionDate = isoDay(transaction.occurredAt);
   if (!transactionDate) return null;
@@ -228,6 +234,7 @@ function candidateFor(
       direction: 'compatible',
       date: difference === 0 ? 'exact' : 'adjacent_day',
       dateDifferenceDays: difference,
+      ...(sourcePixId && sourcePixId === transactionPixId ? { pixId: 'exact' } : {}),
     },
   };
 }
@@ -244,6 +251,7 @@ function exceptionCandidateFor(
   line: PreparedStatementLine,
   transaction: ReconciliationMatchableTransaction,
   accountId: string,
+  sourcePixId: string | null,
 ): ReconciliationExceptionCandidate | null {
   const source = preparedLineValues(line);
   if (!source) return null;
@@ -252,6 +260,9 @@ function exceptionCandidateFor(
 
   const direction = transactionDirection(transaction, accountId);
   if (!direction || direction !== source.direction) return null;
+
+  const transactionPixId = extractPixEndToEndId(transaction.description);
+  if (sourcePixId && transactionPixId && sourcePixId !== transactionPixId) return null;
 
   const transactionDate = isoDay(transaction.occurredAt);
   if (!transactionDate) return null;
@@ -330,14 +341,17 @@ export function buildReconciliationMatchPreview(
   const preparedLines = lines.filter((line) => preparedLineValues(line) !== null);
 
   const previews: ReconciliationLineMatchPreview[] = preparedLines.map((line) => {
-    const candidates = transactions
-      .map((transaction) => candidateFor(line, transaction, accountId))
+    const sourcePixId = extractPixEndToEndId(line.raw);
+    const rankedCandidates = transactions
+      .map((transaction) => candidateFor(line, transaction, accountId, sourcePixId))
       .filter((candidate): candidate is ReconciliationMatchCandidate => candidate !== null)
       .sort((a, b) => {
         const dateCompare = a.evidence.dateDifferenceDays - b.evidence.dateDifferenceDays;
         return dateCompare !== 0 ? dateCompare : a.transactionId.localeCompare(b.transactionId);
       });
 
+    const pixMatches = rankedCandidates.filter((candidate) => candidate.evidence.pixId === 'exact');
+    const candidates = pixMatches.length > 0 ? pixMatches : rankedCandidates;
     const totalCandidates = candidates.length;
     const state: ReconciliationMatchLineState =
       totalCandidates === 0
@@ -349,7 +363,7 @@ export function buildReconciliationMatchPreview(
     const allExceptionCandidates =
       totalCandidates === 0
         ? transactions
-            .map((transaction) => exceptionCandidateFor(line, transaction, accountId))
+            .map((transaction) => exceptionCandidateFor(line, transaction, accountId, sourcePixId))
             .filter(
               (candidate): candidate is ReconciliationExceptionCandidate =>
                 candidate !== null,

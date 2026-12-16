@@ -95,3 +95,9 @@ Não publique vulnerabilidades, segredos ou dados reais em Issues/PRs. Consulte 
 Copyright © 2026 NestFinance / MillionsNest project maintainers. Todos os direitos reservados.
 
 Connect `document.pending` recovery has an independent production-only IAM job path, default OFF. See `docs/CONNECT_OFFICIAL_FINANCE_PENDING_EVENT.md` for source configuration, durable pagination and outstanding real-runtime gates. It never deploys shared Firebase Rules or mutates financial transactions.
+
+## Autoridade comercial MillionsNest — leitura obrigatória
+
+Antes de modificar preços, produtos, serviços, planos, promoções, vitrine, orçamento, checkout ou atendimento comercial, leia a [norma comercial permanente do Hub](https://github.com/prdanielcunha/millionsnest/blob/main/docs/ECOSYSTEM_COMMERCIAL_CATALOG_STANDARD.md). O Hub é autoridade de billing/entitlements do ecossistema. O painel comercial dinâmico atual não integra NestFinance; confirme o contrato vigente antes de qualquer alteração. Nunca confunda preços de software com transações, dízimos, ofertas ou dados financeiros das organizações.
+
+Não crie tabelas comerciais paralelas. Preserve contratos existentes, regras de segurança e release deste repositório; valide a fonte vigente e a paridade dos canais. Esta diretriz não autoriza novas cobranças ou mudanças de infraestrutura.

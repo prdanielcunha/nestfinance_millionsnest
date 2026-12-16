@@ -1,0 +1,8 @@
+# Meu Connect — host NestFinance
+
+O painel Ajustes monta o componente oficial MyConnectUsageCard e seu cliente/proxy distribuídos como dependência de fonte fixada do repositório Connect, sem fork de regras ou design. `src/vendor/connect-usage/source-lock.json` identifica commit e blobs upstream, verificados em CI. Atualizações devem partir do Connect, atualizar todos os arquivos e manifesto juntos, jamais modificar os arquivos distribuídos localmente. O bridge local contém apenas tipo de idioma, seleção NestFinance/organização e adaptação ao system-gateway existente.
+
+O Hub autoriza titular, grant comercial, app e carteira; o painel descobre o escopo antes de ler o snapshot, cancela em troca de sessão, recusa escopo estranho e expira a projeção. Sem saldo fictício, persistência comercial, checkout, envio ou custo. As duas flags locais `NESTFINANCE_CONNECT_USAGE_READ_ENABLED` e `VITE_NESTFINANCE_CONNECT_USAGE_READ_ENABLED` ficam desligadas; o Hub também exige `CONNECT_ORGANIZATION_USAGE_READ_ENABLED` e concessão explícita. Histórico, alertas e recargas continuam dependentes de contratos homologados. Gate: CI, revisão de grants reais/revogação, acessibilidade e QA visual, autorização de deploy; não ativar comercialmente antes da homologação.
+
+## Histórico
+O card compartilhado de histórico usa a rota Hub #540 e o cliente Connect #486. Flags adicionais `NESTFINANCE_CONNECT_USAGE_HISTORY_READ_ENABLED` e `VITE_NESTFINANCE_CONNECT_USAGE_HISTORY_READ_ENABLED`, ambas desligadas por padrão. Histórico de lotes e medidores, não mensagens individuais; pacotes compartilhados podem refletir outros apps. O pin candidato deve ser certificado e integrado ao Connect antes do merge deste host. Sem recargas ou cobranças.
