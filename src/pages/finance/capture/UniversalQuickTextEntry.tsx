@@ -188,7 +188,7 @@ export function UniversalQuickTextEntry({ initialText = '' }: { initialText?: st
     uid={user.uid} organizationId={organizationId} activeFinanceEntityId={activeFinanceEntityId} initialText={initialText}/>;
 }
 function ScopedQuickTextEntry({initialText,uid,organizationId,activeFinanceEntityId}:{
- initialText:string;uid:string;organizationId:string;activeFinanceEntityId:string;
+ key?:string;initialText:string;uid:string;organizationId:string;activeFinanceEntityId:string;
 }){
   const navigate = useNavigate();
   const { language } = useLanguage();
@@ -255,7 +255,6 @@ function ScopedQuickTextEntry({initialText,uid,organizationId,activeFinanceEntit
     setCorrecting(Boolean(result.clarification && !['scheduled','multiple','operation'].includes(result.clarification)));
     setCreateError(false);
     setSavedOffline(false);
-    attemptRef.current = null;
   };
 
   const Recognition = getRecognitionConstructor();
@@ -437,7 +436,7 @@ function ScopedQuickTextEntry({initialText,uid,organizationId,activeFinanceEntit
               value={direction || ''}
               onChange={(event) => {
                 setDirection((event.target.value || null) as UniversalInputDirection);
-                attemptRef.current = null;
+                // The payload fingerprint selects a new key only when the material changes.
               }}
               className="mt-2 min-h-14 w-full rounded-xl border border-border-subtle bg-surface-base px-4 text-base text-text-primary"
             >
