@@ -50,6 +50,8 @@ for(const [phrase,total] of [
 }
 for(const phrase of [
   'Dízimo 300, não, 350, não, 400; oferta 200',
+  'Dízimo 300, não, ; oferta 200',
+  'Dízimo 300, não, reais; oferta 200',
   'Dízimo 300, não, 350 e pouco; oferta 200',
   'Dízimo 2 mil; oferta 200',
   'Dízimo dois mil mil; oferta 200',
