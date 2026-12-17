@@ -36,6 +36,7 @@ function underThousand(s: string): number | null {
 /** Accept a complete written amount, never a partial prefix/suffix.
  * Count explicitly accepts zero; missing amounts still need clarification. */
 function words(s:string):number|null {
+  if(!s)return null;
   let rest=s,total=0;
   const millions=/^(.+) (milhao|milhoes)(?: (.*))?$/.exec(rest);
   if(millions){
