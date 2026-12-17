@@ -35,9 +35,28 @@ if(words.status==='candidate'&&words.review.status==='review_required')assert.eq
 const mixed=extractSimpleCountText('300 de dízimo no pix e 200 de oferta em dinheiro');
 assert.equal(mixed.status,'candidate');
 if(mixed.status==='candidate'&&mixed.review.status==='review_required')assert.deepEqual(mixed.review.lines.map(l=>l.receiptMethod),['pix','cash']);else throw new Error('mixed');
+for(const [phrase,total] of [
+  ['Dízimo 300, não, 350; oferta 200, tudo em dinheiro',55000],
+  ['Dízimo duzentos... não, duzentos e cinquenta; oferta 200, tudo em dinheiro',45000],
+  ['Dois mil e quinhentos de dízimo e zero de oferta, tudo em dinheiro',250000],
+  ['Mil duzentos e trinta e quatro de dízimo e cem de oferta, tudo em dinheiro',133400],
+  ['Dízimo 300; oferta 200, corrigindo, 0, tudo em dinheiro',30000],
+] as const){
+  const r=extractSimpleCountText(phrase);
+  assert.equal(r.status,'candidate',phrase);
+  if(r.status!=='candidate'||r.review.status!=='review_required')throw new Error(phrase);
+  assert.equal(r.review.totalCents,total,phrase);
+  assert.equal(r.review.requiresHumanConfirmation,true);
+}
 for(const phrase of [
+  'Dízimo 300, não, 350, não, 400; oferta 200',
+  'Dízimo 300, não, ; oferta 200',
+  'Dízimo 300, não, reais; oferta 200',
+  'Dízimo 300, não, 350 e pouco; oferta 200',
+  'Dízimo 2 mil; oferta 200',
+  'Dízimo dois mil mil; oferta 200',
+  'Dízimo 300 em dinheiro, não, 350 no Pix; oferta 200',
   '300 de dízimo e 200 e pouco de oferta',
-  'Dízimo 300, não, 350; oferta 200',
   'Não foi 300 de dízimo e 200 de oferta',
   '300 de dízimo e 200 de oferta e 80 de outra coisa',
   '300 de dízimo e 200 de dízimo',
@@ -50,4 +69,4 @@ for(const phrase of [
   'Paguei 300 de dízimo e 200 de oferta',
   '300 de dízimo e 200 de oferta, mas foi ontem',
 ])assert.deepEqual(extractSimpleCountText(phrase),{status:'unsupported'},phrase);
-console.log('Count Assist text: colloquial PT-BR, exact cents, methods, ambiguity, unsupported correction and confirmation boundaries passed');
+console.log('Count Assist text: colloquial PT-BR, exact cents, methods, ambiguity, explicit same-field correction and confirmation boundaries passed');
