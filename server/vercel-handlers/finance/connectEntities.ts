@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createEntitiesAccessibleHandler } from './entitiesAccessible.js';
-import { resolveConnectFinanceReadIdentity } from './connectReadContext.js';
+import { resolveConnectFinanceEntitySelectorIdentity } from './connectReadContext.js';
 
 type Delegate = (req: VercelRequest, res: VercelResponse) => Promise<unknown>;
 /** Minimal selector over the existing canonical domain selector; no tax IDs, amounts or documents. */
-export function createConnectEntitiesHandler(delegate: Delegate = createEntitiesAccessibleHandler(resolveConnectFinanceReadIdentity)) {
+export function createConnectEntitiesHandler(delegate: Delegate = createEntitiesAccessibleHandler(resolveConnectFinanceEntitySelectorIdentity)) {
   return async (req: VercelRequest, res: VercelResponse) => {
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });

@@ -1,14 +1,16 @@
 import type { VercelRequest } from '@vercel/node';
 import { getFirebaseAdmin } from '../../../api/_lib/firebaseAdmin.js';
 import { resolveEcosystemSession } from '../../../api/_lib/ecosystemSessionResolver.js';
-import { assertCountTeamCapabilityBoundary, assertCountTeamDraftBoundary } from './countTeamOperationPolicy.js';
-import { hasFinanceCapability, requireFinanceTransactionAccess, resolveHandoffBinding } from './accessHelpers.js';
+import { explicitTeamOnlyGrant } from '../../../shared/finance/countResponsibility.js';
+import { isIndividualFinanceAccess } from '../../../shared/finance/individualAccess.js';
+import { assertCountTeamCapabilityBoundary, assertCountTeamDraftBoundary, isExplicitCountOnlySession } from './countTeamOperationPolicy.js';
+import { hasFinanceCapability, hasEffectiveCapability, requireFinanceTransactionAccess, resolveHandoffBinding } from './accessHelpers.js';
 
 const safeId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 180 && value === value.trim() && !['.', '..'].includes(value) && !/[\\/\u0000-\u001f]/.test(value);
 const denied = (status: number) => ({ status, error: 'FINANCE_CONTEXT_UNAVAILABLE' });
 
 /** Read-only bridge, never imported by financial mutations. No tokens/claims are minted or rewritten. */
-async function readIdentity(req: VercelRequest, capability: 'finance.view'|'finance.count.execute' = 'finance.view') {
+async function readIdentity(req: VercelRequest, capability: 'finance.view'|'finance.count.execute'|'entity-selector' = 'finance.view') {
   const forwarded = req.headers['x-connect-user-authorization'];
   const authorization = forwarded === undefined ? req.headers.authorization : forwarded;
   if (typeof authorization !== 'string' || authorization.length > 8192 || !/^Bearer\s+\S+$/i.test(authorization)) throw denied(401);
@@ -33,12 +35,25 @@ async function readIdentity(req: VercelRequest, capability: 'finance.view'|'fina
     requireSessionVersion: true, expectedSessionVersion: binding.sessionVersion!,
   } : {});
   if (!session.granted) throw denied(session.denialReason === 'SESSION_VERSION_MISMATCH' ? 401 : 403);
-  if (!hasFinanceCapability(session, capability)) throw denied(403);
+  if (explicitTeamOnlyGrant(session.permissions)) throw denied(403);
+  if (capability === 'entity-selector') {
+    // Names and opaque IDs only, never documents or balances. An individual
+    // Count grant need not inherit treasury finance.view to select an entity.
+    if (!hasFinanceCapability(session, 'finance.view') && !hasFinanceCapability(session, 'finance.count.view')) throw denied(403);
+  } else if (!hasFinanceCapability(session, capability)) throw denied(403);
+  if (capability === 'finance.view' && (isExplicitCountOnlySession(session) ||
+      (!session.isGlobalAccess && isIndividualFinanceAccess(session.permissions) && !hasEffectiveCapability(session,'finance.treasury.view')))) throw denied(403);
   return { admin, db: admin.firestore, uid: decoded.uid, actorLabel: decoded.uid, organizationId, sessionList: session, session };
 }
 
 export async function resolveConnectFinanceReadIdentity(req: VercelRequest) {
   try { return await readIdentity(req); }
+  catch (error: any) { throw denied([400, 401, 403].includes(error?.status) ? error.status : 503); }
+}
+
+/** Entity selection is distinct from treasury material access. */
+export async function resolveConnectFinanceEntitySelectorIdentity(req: VercelRequest) {
+  try { return await readIdentity(req, 'entity-selector'); }
   catch (error: any) { throw denied([400, 401, 403].includes(error?.status) ? error.status : 503); }
 }
 
