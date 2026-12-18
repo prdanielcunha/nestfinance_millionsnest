@@ -2,6 +2,8 @@
 
 Este repositório pertence ao NestFinance, parte do ecossistema MillionsNest.
 
+Para retomar o projeto, consulte também o [guia de continuidade](docs/HANDOFF.md). O guia registra evidências e não substitui as regras deste arquivo.
+
 ## Operadores atuais
 
 O fluxo atual de engenharia usa **ChatGPT + Codex**. Não existe autorização especial para Google AI Studio neste repositório.
